@@ -202,6 +202,20 @@ export interface HomeData {
 
 export type SupportedLocale = "en" | "bn";
 
+export interface HeroPromoSlide {
+  id?: string;
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  description: string;
+  imageUrl: string;
+  ctaLabel: string;
+  ctaHref: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+  is3DBook?: boolean;
+}
+
 export interface SiteLocaleData {
   id?: string;
   locale: SupportedLocale;
@@ -231,6 +245,8 @@ export interface SiteLocaleData {
     subRole: string;
     tagline: string;
     portraitUrl?: string;
+    heroTransitionSeconds?: number;
+    heroSlides?: HeroPromoSlide[];
   };
   metrics?: Array<{
     value: string;
