@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getAboutData, updateAboutData } from "@/lib/api/site"
-import type { AboutData, AboutPillar, AboutPrinciple, SupportedLocale } from "@/lib/api/types"
+import type {
+  AboutData,
+  AboutEducationItem,
+  AboutExperienceItem,
+  AboutPillar,
+  AboutPrinciple,
+  SupportedLocale,
+} from "@/lib/api/types"
 
 const createEmptyAbout = (locale: SupportedLocale): AboutData => ({
   locale,
@@ -21,12 +28,17 @@ const createEmptyAbout = (locale: SupportedLocale): AboutData => ({
     headline: "",
     intro: "",
     bioSecondary: "",
+    subIntro: "",
     signature: locale === "bn" ? "মাকসুদ" : "Maksud",
+    location: locale === "bn" ? "ঢাকা, বাংলাদেশ" : "Dhaka, Bangladesh",
     experienceYears: "",
     cvUrl: "/CV-of-Abdullah-Al-Maksud.pdf",
   },
   pillars: [],
   principles: [],
+  experience: [],
+  education: [],
+  skillsCategories: [],
 })
 
 export function AboutPageEditor({ locale }: { locale: SupportedLocale }) {
@@ -42,18 +54,24 @@ export function AboutPageEditor({ locale }: { locale: SupportedLocale }) {
         setAboutData({
           locale: loc,
           header: {
+            ...res.header,
             badge: res.header?.badge || "",
             name: res.header?.name || "",
             role: res.header?.role || "",
             headline: res.header?.headline || "",
             intro: res.header?.intro || "",
-            bioSecondary: res.header?.bioSecondary || "",
+            bioSecondary: res.header?.bioSecondary || res.header?.subIntro || "",
+            subIntro: res.header?.subIntro || "",
             signature: res.header?.signature || "",
+            location: res.header?.location || "",
             experienceYears: res.header?.experienceYears || "",
             cvUrl: res.header?.cvUrl || "/CV-of-Abdullah-Al-Maksud.pdf",
           },
           pillars: Array.isArray(res.pillars) ? res.pillars : [],
           principles: Array.isArray(res.principles) ? res.principles : [],
+          experience: Array.isArray(res.experience) ? res.experience : [],
+          education: Array.isArray(res.education) ? res.education : [],
+          skillsCategories: Array.isArray(res.skillsCategories) ? res.skillsCategories : [],
         })
       }
     } catch {
@@ -78,6 +96,20 @@ export function AboutPageEditor({ locale }: { locale: SupportedLocale }) {
     setAboutData((prev) => ({
       ...prev,
       principles: (prev.principles || []).map((p, i) => (i === idx ? { ...p, ...patch } : p)),
+    }))
+  }
+
+  const updateExperience = (idx: number, patch: Partial<AboutExperienceItem>) => {
+    setAboutData((prev) => ({
+      ...prev,
+      experience: (prev.experience || []).map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }))
+  }
+
+  const updateEducation = (idx: number, patch: Partial<AboutEducationItem>) => {
+    setAboutData((prev) => ({
+      ...prev,
+      education: (prev.education || []).map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     }))
   }
 
@@ -346,6 +378,221 @@ export function AboutPageEditor({ locale }: { locale: SupportedLocale }) {
                 value={pr.description}
                 onChange={(e) => updatePrinciple(idx, { description: e.target.value })}
                 placeholder="Principle description"
+                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Section 4: Career Timeline (Experience) */}
+      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            4. Career Timeline (Experience)
+          </h4>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setAboutData((prev) => ({
+                ...prev,
+                experience: [
+                  ...(prev.experience || []),
+                  {
+                    id: `exp-${(prev.experience || []).length + 1}`,
+                    year: "",
+                    role: "",
+                    company: "",
+                    location: "",
+                    type: "",
+                    current: false,
+                    description: "",
+                    technologies: [],
+                  },
+                ],
+              }))
+            }
+          >
+            <IconPlus className="mr-1 size-3.5" />
+            Add Role
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {(aboutData.experience || []).map((exp, idx) => (
+            <div key={exp.id || idx} className="space-y-2 rounded-md border bg-background p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <Input
+                  className="sm:col-span-3"
+                  value={exp.year || exp.period || ""}
+                  onChange={(e) => updateExperience(idx, { year: e.target.value })}
+                  placeholder="2025 — Present"
+                />
+                <Input
+                  className="sm:col-span-4"
+                  value={exp.role}
+                  onChange={(e) => updateExperience(idx, { role: e.target.value })}
+                  placeholder="Role / Title"
+                />
+                <Input
+                  className="sm:col-span-4"
+                  value={exp.company}
+                  onChange={(e) => updateExperience(idx, { company: e.target.value })}
+                  placeholder="Company / Organization"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="sm:col-span-1"
+                  onClick={() =>
+                    setAboutData((prev) => ({
+                      ...prev,
+                      experience: (prev.experience || []).filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  <IconTrash className="size-4 text-destructive" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Input
+                  value={exp.location || ""}
+                  onChange={(e) => updateExperience(idx, { location: e.target.value })}
+                  placeholder="Location"
+                />
+                <Input
+                  value={exp.type || ""}
+                  onChange={(e) => updateExperience(idx, { type: e.target.value })}
+                  placeholder="Type (Full-Time, Published...)"
+                />
+                <Input
+                  value={(exp.technologies || []).join(", ")}
+                  onChange={(e) =>
+                    updateExperience(idx, {
+                      technologies: e.target.value
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="Tags (comma-separated)"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={exp.description || exp.desc || ""}
+                onChange={(e) => updateExperience(idx, { description: e.target.value })}
+                placeholder="Role summary & impact"
+                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Section 5: Education Timeline */}
+      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            5. Education Timeline
+          </h4>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setAboutData((prev) => ({
+                ...prev,
+                education: [
+                  ...(prev.education || []),
+                  {
+                    id: `edu-${(prev.education || []).length + 1}`,
+                    year: "",
+                    degree: "",
+                    institution: "",
+                    location: "",
+                    status: "",
+                    description: "",
+                    courses: [],
+                  },
+                ],
+              }))
+            }
+          >
+            <IconPlus className="mr-1 size-3.5" />
+            Add Education
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {(aboutData.education || []).map((edu, idx) => (
+            <div key={edu.id || idx} className="space-y-2 rounded-md border bg-background p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <Input
+                  className="sm:col-span-3"
+                  value={edu.year || edu.period || ""}
+                  onChange={(e) => updateEducation(idx, { year: e.target.value })}
+                  placeholder="2019 — 2023"
+                />
+                <Input
+                  className="sm:col-span-4"
+                  value={edu.degree}
+                  onChange={(e) => updateEducation(idx, { degree: e.target.value })}
+                  placeholder="Degree / Certificate"
+                />
+                <Input
+                  className="sm:col-span-4"
+                  value={edu.institution}
+                  onChange={(e) => updateEducation(idx, { institution: e.target.value })}
+                  placeholder="Institution"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="sm:col-span-1"
+                  onClick={() =>
+                    setAboutData((prev) => ({
+                      ...prev,
+                      education: (prev.education || []).filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  <IconTrash className="size-4 text-destructive" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Input
+                  value={edu.location || ""}
+                  onChange={(e) => updateEducation(idx, { location: e.target.value })}
+                  placeholder="Location"
+                />
+                <Input
+                  value={edu.status || ""}
+                  onChange={(e) => updateEducation(idx, { status: e.target.value })}
+                  placeholder="Status (Graduated, Distinction...)"
+                />
+                <Input
+                  value={(edu.courses || []).join(", ")}
+                  onChange={(e) =>
+                    updateEducation(idx, {
+                      courses: e.target.value
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="Courses (comma-separated)"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={edu.description || ""}
+                onChange={(e) => updateEducation(idx, { description: e.target.value })}
+                placeholder="Education focus / details"
                 className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
