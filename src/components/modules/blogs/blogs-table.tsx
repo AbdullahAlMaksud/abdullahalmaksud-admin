@@ -1,8 +1,8 @@
 "use client"
 
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react"
 import { Blog } from "@/lib/api/types"
-import { updateBlog } from "@/lib/api/blogs"
 import { resolveAssetUrl } from "@/lib/asset-url"
 import {
   Table,
@@ -52,6 +52,7 @@ export function BlogsTable({
   onAdd,
   onUpdateSuccess,
 }: BlogsTableProps) {
+  const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter)
 
@@ -76,27 +77,7 @@ export function BlogsTable({
     return matchesSearch && matchesStatus
   })
 
-  const handleTogglePublish = async (blog: Blog) => {
-    const targetId = blog.id || blog._id
-    if (!targetId) return
-
-    const currentPub = !!(blog.isPublished ?? blog.published)
-    const newPub = !currentPub
-
-    try {
-      const res = await updateBlog(targetId, {
-        isPublished: newPub,
-        published: newPub,
-      })
-      toast.success(
-        `Article ${newPub ? "published" : "moved to draft"}!`
-      )
-      if (res.data) onUpdateSuccess(res.data)
-    } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : "Failed to update publish state"
-      toast.error(errMsg)
-    }
-  }
+  const handleTogglePublish = (blog: Blog) => onEdit(blog)
 
   return (
     <div className="space-y-4 min-w-0 w-full">
@@ -230,7 +211,7 @@ export function BlogsTable({
                       type="button"
                       onClick={() => handleTogglePublish(blog)}
                       className="cursor-pointer"
-                      title="Click to toggle publish status"
+                      title={t("contentWorkflow.reviewPublication")}
                     >
                       {blog.isPublished ? (
                         <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/25">

@@ -11,7 +11,7 @@ export async function getCaseStudies(params?: {
   projectSlug?: string;
   search?: string;
 }): Promise<PaginatedResponse<CaseStudy>> {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ admin: "true" });
   if (params?.page) query.set("page", params.page.toString());
   if (params?.limit) query.set("limit", params.limit.toString());
   if (params?.published !== undefined)
@@ -54,7 +54,7 @@ export async function getCaseStudies(params?: {
 export async function getCaseStudyBySlug(
   slug: string
 ): Promise<ApiResponse<CaseStudy>> {
-  return apiClient.get<ApiResponse<CaseStudy>>(`/api/v1/case-studies/${slug}`);
+  return apiClient.get<ApiResponse<CaseStudy>>(`/api/v1/case-studies/${slug}?admin=true`);
 }
 
 export async function getCaseStudyById(

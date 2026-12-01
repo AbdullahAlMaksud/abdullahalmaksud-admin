@@ -1,23 +1,23 @@
-"use client"
+"use client";
 
-import React from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useTranslation } from "react-i18next"
-import { IconChevronRight } from "@tabler/icons-react"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
-import { useLocale } from "@/components/I18nProvider"
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { IconChevronRight } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { AppearanceSettings } from "./appearance-settings";
 
 interface BreadcrumbItem {
-  label: string
-  href?: string
+  label: string;
+  href?: string;
 }
 
 interface RouteMeta {
-  title: string
-  breadcrumbs: BreadcrumbItem[]
+  title: string;
+  breadcrumbs: BreadcrumbItem[];
 }
 
 const routeMetaMap: Record<string, RouteMeta> = {
@@ -27,7 +27,10 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/projects": {
     title: "Project Management",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Project Management" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Project Management" },
+    ],
   },
   "/dashboard/projects/create": {
     title: "Add New Project",
@@ -55,7 +58,10 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/case-studies": {
     title: "Case Study Management",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Case Study Management" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Case Study Management" },
+    ],
   },
   "/dashboard/case-studies/create": {
     title: "Add Case Study",
@@ -83,7 +89,10 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/blogs": {
     title: "Blog Management",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Blog Management" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Blog Management" },
+    ],
   },
   "/dashboard/blogs/create": {
     title: "Add New Article",
@@ -111,7 +120,10 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/books": {
     title: "Book Management",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Book Management" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Book Management" },
+    ],
   },
   "/dashboard/books/create": {
     title: "Add New Book",
@@ -139,7 +151,10 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/designs": {
     title: "Graphics Design",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Graphics Design" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Graphics Design" },
+    ],
   },
   "/dashboard/designs/create": {
     title: "Add New Design",
@@ -159,34 +174,78 @@ const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/dashboard/media": {
     title: "Media Management",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Media Management" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Media Management" },
+    ],
   },
   "/dashboard/messages": {
     title: "Messages & Inquiries",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Messages" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Messages" },
+    ],
   },
   "/dashboard/preference": {
     title: "Site Preferences",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Site Preferences" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Site Preferences" },
+    ],
   },
   "/dashboard/settings": {
     title: "Settings",
-    breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Settings" }],
+    breadcrumbs: [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Settings" },
+    ],
   },
-}
+};
 
-const editRoutePrefixes: Array<{ prefix: string; title: string; parentLabel: string; parentHref: string }> = [
-  { prefix: "/dashboard/projects/", title: "Edit Project", parentLabel: "Project Management", parentHref: "/dashboard/projects" },
-  { prefix: "/dashboard/case-studies/", title: "Edit Case Study", parentLabel: "Case Study Management", parentHref: "/dashboard/case-studies" },
-  { prefix: "/dashboard/blogs/", title: "Edit Article", parentLabel: "Blog Management", parentHref: "/dashboard/blogs" },
-  { prefix: "/dashboard/books/", title: "Edit Book", parentLabel: "Book Management", parentHref: "/dashboard/books" },
-  { prefix: "/dashboard/designs/", title: "Edit Design", parentLabel: "Graphics Design", parentHref: "/dashboard/designs" },
-]
+const editRoutePrefixes: Array<{
+  prefix: string;
+  title: string;
+  parentLabel: string;
+  parentHref: string;
+}> = [
+  {
+    prefix: "/dashboard/projects/",
+    title: "Edit Project",
+    parentLabel: "Project Management",
+    parentHref: "/dashboard/projects",
+  },
+  {
+    prefix: "/dashboard/case-studies/",
+    title: "Edit Case Study",
+    parentLabel: "Case Study Management",
+    parentHref: "/dashboard/case-studies",
+  },
+  {
+    prefix: "/dashboard/blogs/",
+    title: "Edit Article",
+    parentLabel: "Blog Management",
+    parentHref: "/dashboard/blogs",
+  },
+  {
+    prefix: "/dashboard/books/",
+    title: "Edit Book",
+    parentLabel: "Book Management",
+    parentHref: "/dashboard/books",
+  },
+  {
+    prefix: "/dashboard/designs/",
+    title: "Edit Design",
+    parentLabel: "Graphics Design",
+    parentHref: "/dashboard/designs",
+  },
+];
 
 function getRouteMeta(pathname: string): RouteMeta {
-  if (routeMetaMap[pathname]) return routeMetaMap[pathname]
+  if (routeMetaMap[pathname]) return routeMetaMap[pathname];
   if (pathname.endsWith("/edit")) {
-    const match = editRoutePrefixes.find((entry) => pathname.startsWith(entry.prefix))
+    const match = editRoutePrefixes.find((entry) =>
+      pathname.startsWith(entry.prefix),
+    );
     if (match) {
       return {
         title: match.title,
@@ -195,91 +254,84 @@ function getRouteMeta(pathname: string): RouteMeta {
           { label: match.parentLabel, href: match.parentHref },
           { label: match.title },
         ],
-      }
+      };
     }
   }
   const matchedPrefix = Object.keys(routeMetaMap).find(
     (route) => route !== "/dashboard" && pathname.startsWith(route),
-  )
-  return matchedPrefix ? routeMetaMap[matchedPrefix] : routeMetaMap["/dashboard"]
+  );
+  return matchedPrefix
+    ? routeMetaMap[matchedPrefix]
+    : routeMetaMap["/dashboard"];
 }
 
 export function SiteHeader() {
-  const { t } = useTranslation()
-  const { locale, changeLocale } = useLocale()
-  const pathname = usePathname()
+  const { t } = useTranslation();
+  const pathname = usePathname();
 
-  const { title, breadcrumbs } = getRouteMeta(pathname)
+  const { title, breadcrumbs } =
+    pathname === "/dashboard/cv"
+      ? {
+          title: t("cv.title"),
+          breadcrumbs: [
+            { label: t("cv.dashboard"), href: "/dashboard" },
+            { label: t("cv.title") },
+          ],
+        }
+      : getRouteMeta(pathname);
 
   return (
-    <header className="flex w-full min-w-0 shrink-0 items-center bg-white pt-3 pb-1.5 rounded-t-2xl">
+    <header className="flex w-full min-w-0 shrink-0 items-center bg-background pt-3 pb-1.5 rounded-t-2xl">
       <div className="flex w-full min-w-0 items-center justify-between gap-3 px-4 lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <SidebarTrigger className="size-7 shrink-0 text-neutral-700 hover:bg-neutral-100 hover:text-black" />
+          <SidebarTrigger className="size-7 shrink-0 text-foreground/80 hover:bg-accent hover:text-foreground" />
           <Separator
             orientation="vertical"
             className="h-5 w-px shrink-0 bg-neutral-200"
           />
 
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-            <h1 className="truncate text-sm font-semibold leading-none tracking-tight text-neutral-900">
+            <h1 className="truncate text-sm font-semibold leading-none tracking-tight text-foreground">
               {title}
             </h1>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[11px] leading-none text-neutral-500">
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1 text-[11px] leading-none text-muted-foreground"
+            >
               {breadcrumbs.map((crumb, idx) => {
-                const isLast = idx === breadcrumbs.length - 1
+                const isLast = idx === breadcrumbs.length - 1;
                 return (
                   <React.Fragment key={`${crumb.label}-${idx}`}>
-                    {idx > 0 && <IconChevronRight className="size-3 shrink-0 text-neutral-400" />}
+                    {idx > 0 && (
+                      <IconChevronRight className="size-3 shrink-0 text-neutral-400" />
+                    )}
                     {crumb.href && !isLast ? (
                       <Link
                         href={crumb.href}
-                        className="truncate transition-colors hover:text-neutral-900"
+                        className="truncate transition-colors hover:text-foreground"
                       >
                         {crumb.label}
                       </Link>
                     ) : (
-                      <span className={isLast ? "truncate font-medium text-neutral-700" : "truncate"}>
+                      <span
+                        className={
+                          isLast
+                            ? "truncate font-medium text-foreground/80"
+                            : "truncate"
+                        }
+                      >
                         {crumb.label}
                       </span>
                     )}
                   </React.Fragment>
-                )
+                );
               })}
             </nav>
           </div>
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {/* BN / EN Segmented Control (h-8 matches Visit Website height) */}
-          <div
-            role="group"
-            aria-label="Language Switcher"
-            className="inline-flex h-8 items-center rounded-md bg-neutral-200/90 p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => changeLocale("bn")}
-              className={`h-full cursor-pointer rounded-[5px] px-2.5 text-[11px] leading-none transition-colors flex items-center ${
-                locale === "bn"
-                  ? "bg-neutral-950 font-semibold text-white"
-                  : "font-medium text-neutral-700 hover:text-black"
-              }`}
-            >
-              BN
-            </button>
-            <button
-              type="button"
-              onClick={() => changeLocale("en")}
-              className={`h-full cursor-pointer rounded-[5px] px-2.5 text-[11px] leading-none transition-colors flex items-center ${
-                locale === "en"
-                  ? "bg-neutral-950 font-semibold text-white"
-                  : "font-medium text-neutral-700 hover:text-black"
-              }`}
-            >
-              EN
-            </button>
-          </div>
+          <AppearanceSettings />
 
           <Button
             asChild
@@ -287,7 +339,11 @@ export function SiteHeader() {
             className="h-8 rounded-md bg-neutral-950 px-3.5 text-xs font-medium text-white hover:bg-neutral-800"
           >
             <a
-              href={process.env.NEXT_PUBLIC_SITE_URL?.includes("localhost") ? "http://localhost:3000" : "https://abdullahalmaksud.com"}
+              href={
+                process.env.NEXT_PUBLIC_SITE_URL?.includes("localhost")
+                  ? "http://localhost:3000"
+                  : "https://abdullahalmaksud.com"
+              }
               rel="noopener noreferrer"
               target="_blank"
             >
@@ -297,5 +353,5 @@ export function SiteHeader() {
         </div>
       </div>
     </header>
-  )
+  );
 }

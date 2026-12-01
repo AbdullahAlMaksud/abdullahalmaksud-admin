@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import {
+  LocalizedContentEditor,
+  type ContentEditorProps,
+} from "@/components/editor/localized-content-editor";
+import type { ContentLocale } from "@/lib/api/types";
+
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
@@ -37,6 +43,9 @@ import {
 import { toast } from "sonner";
 
 export interface CaseStudyEditorFormProps {
+  contentLocale?: ContentLocale;
+  onSaved?: (record: CaseStudy) => void;
+  onContentDirty?: () => void;
   caseStudy?: CaseStudy | null;
   mode?: "create" | "edit";
   variant?: "page" | "embedded";
@@ -44,8 +53,42 @@ export interface CaseStudyEditorFormProps {
   onSuccess?: (caseStudy: CaseStudy) => void;
 }
 
-export function CaseStudyEditorForm({
+export function CaseStudyEditorForm(props: CaseStudyEditorFormProps) {
+  return (
+    <LocalizedContentEditor<CaseStudy>
+      kind="case-studies"
+      initialRecord={props.caseStudy}
+      Editor={CaseStudyEditorFormVariant}
+      editorProps={props}
+    />
+  );
+}
+
+function CaseStudyEditorFormVariant({
+  record,
+  locale,
+  onSaved,
+  onDirty,
+  editorProps,
+}: ContentEditorProps<CaseStudy>) {
+  const props = editorProps as CaseStudyEditorFormProps;
+  return (
+    <CaseStudyEditorFormBase
+      {...props}
+      caseStudy={record}
+      mode={record?.id || record?._id ? "edit" : "create"}
+      contentLocale={locale}
+      onSaved={onSaved}
+      onContentDirty={onDirty}
+    />
+  );
+}
+
+function CaseStudyEditorFormBase({
   caseStudy,
+  contentLocale = "bn",
+  onSaved,
+  onContentDirty,
   mode,
   variant = "page",
   onCancel,
@@ -60,16 +103,14 @@ export function CaseStudyEditorForm({
   const [isSlugManual, setIsSlugManual] = useState(isEditing);
   const [excerpt, setExcerpt] = useState(caseStudy?.excerpt || "");
   const [coverImage, setCoverImage] = useState(caseStudy?.coverImage || "");
-  const [category, setCategory] = useState(caseStudy?.category || "Architecture");
-  const [industry, setIndustry] = useState(
-    caseStudy?.industry || "Enterprise SaaS",
+  const [category, setCategory] = useState(
+    caseStudy?.category || "Architecture",
   );
+  const [industry, setIndustry] = useState(caseStudy?.industry || "");
   const [client, setClient] = useState(caseStudy?.client || "");
   const [projectSlug, setProjectSlug] = useState(caseStudy?.projectSlug || "");
-  const [duration, setDuration] = useState(caseStudy?.duration || "3 Months");
-  const [readingTime, setReadingTime] = useState(
-    caseStudy?.readingTime || "8 min read",
-  );
+  const [duration, setDuration] = useState(caseStudy?.duration || "");
+  const [readingTime, setReadingTime] = useState(caseStudy?.readingTime || "");
   const [challenge, setChallenge] = useState(caseStudy?.challenge || "");
   const [solution, setSolution] = useState(caseStudy?.solution || "");
   const [stackString, setStackString] = useState(
@@ -77,26 +118,23 @@ export function CaseStudyEditorForm({
       ? (caseStudy.stack?.length ? caseStudy.stack : caseStudy.tags)?.join(
           ", ",
         ) || ""
-      : "Next.js, TypeScript, PostgreSQL, Tailwind CSS",
+      : "",
   );
   const [featured, setFeatured] = useState(!!caseStudy?.featured);
-  const [isPublished, setIsPublished] = useState(
-    caseStudy ? !!caseStudy.isPublished : true,
-  );
+  const [isPublished, setIsPublished] = useState(!!caseStudy?.isPublished);
   const [results, setResults] = useState<CaseStudyResult[]>(
-    caseStudy?.results && caseStudy.results.length > 0
-      ? caseStudy.results
-      : [
-          {
-            metric: "Latency",
-            value: "85% reduction",
-            description: "Sub-frame rendering pipeline",
-          },
-        ],
+    caseStudy?.results || [],
   );
   const [blocks, setBlocks] = useState<BlogBlock[]>(() =>
     Array.isArray(caseStudy?.content) ? caseStudy.content : [],
   );
+  const previousContent = useRef<string | null>(null);
+  const trackContent = (next: BlogBlock[]) => {
+    const value = JSON.stringify(next);
+    if (previousContent.current !== null && previousContent.current !== value)
+      onContentDirty?.();
+    previousContent.current = value;
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const slugify = (val: string) =>
@@ -123,6 +161,7 @@ export function CaseStudyEditorForm({
     newBlocks: BlogBlock[],
     serialized: SerializedEditorContent,
   ) => {
+    trackContent(newBlocks);
     setBlocks(newBlocks);
     if (serialized.wordCount > 0) {
       const minutes = Math.max(1, Math.ceil(serialized.wordCount / 200));
@@ -178,10 +217,13 @@ export function CaseStudyEditorForm({
     );
 
     const payload = {
+      locale: contentLocale,
+      expectedRevision: caseStudy?.expectedRevision || 0,
+      expectedSourceRevision: caseStudy?.sourceRevision,
       title: title.trim(),
       slug: slug.trim(),
       excerpt: excerpt.trim(),
-      content: blocks.length > 0 ? blocks : caseStudy?.content ?? [],
+      content: blocks.length > 0 ? blocks : (caseStudy?.content ?? []),
       contentType: "lexical" as const,
       coverImage: coverImage.trim(),
       category: category.trim(),
@@ -206,10 +248,18 @@ export function CaseStudyEditorForm({
         const res = await updateCaseStudy(targetId, payload);
         toast.success(t("caseStudies.updateSuccess"));
         if (res.data) onSuccess?.(res.data);
+        if (res.data && onSaved) {
+          onSaved(res.data);
+          return;
+        }
       } else {
         const res = await createCaseStudy(payload);
         toast.success(t("caseStudies.addSuccess"));
         if (res.data) onSuccess?.(res.data);
+        if (res.data && onSaved) {
+          onSaved(res.data);
+          return;
+        }
       }
       if (variant === "page") {
         router.push("/dashboard/case-studies");
@@ -302,7 +352,10 @@ export function CaseStudyEditorForm({
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="space-y-1">
-                  <Label htmlFor="cs-category" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-category"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formCategory")}
                   </Label>
                   <Input
@@ -314,7 +367,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-industry" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-industry"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formIndustry")}
                   </Label>
                   <Input
@@ -326,7 +382,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-client" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-client"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formClient")}
                   </Label>
                   <Input
@@ -338,7 +397,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-project-slug" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-project-slug"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formProjectSlug")}
                   </Label>
                   <Input
@@ -350,7 +412,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-duration" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-duration"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formDuration")}
                   </Label>
                   <Input
@@ -362,7 +427,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-reading-time" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-reading-time"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formReadingTime")}
                   </Label>
                   <Input
@@ -382,7 +450,10 @@ export function CaseStudyEditorForm({
             >
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <Label htmlFor="cs-challenge" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-challenge"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formChallenge")}
                   </Label>
                   <textarea
@@ -395,7 +466,10 @@ export function CaseStudyEditorForm({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="cs-solution" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-solution"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formSolution")}
                   </Label>
                   <textarea
@@ -479,7 +553,10 @@ export function CaseStudyEditorForm({
             >
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <Label htmlFor="cs-stack" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="cs-stack"
+                    className="text-xs text-muted-foreground"
+                  >
                     {t("caseStudies.formStack")}
                   </Label>
                   <Input
@@ -498,13 +575,15 @@ export function CaseStudyEditorForm({
                     />
                     <span>{t("caseStudies.formFeatured")}</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs">
-                    <Checkbox
-                      checked={isPublished}
-                      onCheckedChange={(checked) => setIsPublished(!!checked)}
-                    />
-                    <span>{t("caseStudies.formPublished")}</span>
-                  </label>
+                  {!onSaved && (
+                    <label className="flex items-center gap-2 cursor-pointer text-xs">
+                      <Checkbox
+                        checked={isPublished}
+                        onCheckedChange={(checked) => setIsPublished(!!checked)}
+                      />
+                      <span>{t("caseStudies.formPublished")}</span>
+                    </label>
+                  )}
                 </div>
               </div>
             </MetadataSection>
@@ -534,22 +613,26 @@ export function CaseStudyEditorForm({
               ) : (
                 <IconDeviceFloppy className="size-3.5" />
               )}
-              <span>Save Draft</span>
+              <span>{t("contentWorkflow.saveDraft")}</span>
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={isSubmitting}
-              onClick={() => saveCaseStudy(true)}
-              className="h-8 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {isSubmitting ? (
-                <IconLoader2 className="size-3.5 animate-spin" />
-              ) : (
-                <IconSend className="size-3.5" />
-              )}
-              <span>{isEditing ? "Update & Publish" : "Publish Case Study"}</span>
-            </Button>
+            {!onSaved && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => saveCaseStudy(true)}
+                className="h-8 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {isSubmitting ? (
+                  <IconLoader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <IconSend className="size-3.5" />
+                )}
+                <span>
+                  {isEditing ? "Update & Publish" : "Publish Case Study"}
+                </span>
+              </Button>
+            )}
           </>
         }
       />

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $getSelection,
@@ -67,7 +68,7 @@ import {
   IconPhotoPlus,
   IconTable,
 } from "@tabler/icons-react";
-import { insertTableAtCursor } from "./block-palette";
+import { insertTableAtCursor, applyBlockSelection } from "./block-palette";
 
 const blockTypeToBlockName = {
   paragraph: "Normal",
@@ -89,6 +90,7 @@ export function EditorToolbar({
   borderless?: boolean;
   onRequestImage?: () => void;
 }) {
+  const { t } = useTranslation();
   const [editor] = useLexicalComposerContext();
   const [blockType, setBlockType] = useState<BlockTypeKey>("paragraph");
   const [isBold, setIsBold] = useState(false);
@@ -128,7 +130,9 @@ export function EditorToolbar({
         setBlockType(tag as BlockTypeKey);
       } else if ($isListNode(element)) {
         const parentList = $getNearestNodeOfType(anchorNode, ListNode);
-        const listType = parentList ? parentList.getListType() : element.getListType();
+        const listType = parentList
+          ? parentList.getListType()
+          : element.getListType();
         setBlockType(listType === "number" ? "number" : "bullet");
       } else if ($isQuoteNode(element)) {
         setBlockType("quote");
@@ -155,7 +159,7 @@ export function EditorToolbar({
         setCanUndo(payload);
         return false;
       },
-      1
+      1,
     );
     const unregisterRedo = editor.registerCommand(
       CAN_REDO_COMMAND,
@@ -163,7 +167,7 @@ export function EditorToolbar({
         setCanRedo(payload);
         return false;
       },
-      1
+      1,
     );
 
     return () => {
@@ -262,6 +266,33 @@ export function EditorToolbar({
           : "flex w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 p-1.5 bg-card border-b border-border/80 sticky top-0 z-20 backdrop-blur-xs rounded-t-xl"
       }
     >
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        title={t("documentation.blockTitle")}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          let targetNodeKey: string | null = null;
+          editor.getEditorState().read(() => {
+            const selection = $getSelection();
+            if ($isRangeSelection(selection))
+              targetNodeKey =
+                selection.anchor.getNode().getTopLevelElement()?.getKey() ||
+                null;
+          });
+          applyBlockSelection({
+            editor,
+            kind: "markdown",
+            mode: "insertAfter",
+            targetNodeKey,
+            onRequestImage: () => {},
+          });
+        }}
+      >
+        <IconCode className="size-4" />
+        {t("documentation.blockTitle")}
+      </Button>
       {/* Undo / Redo */}
       <div className="flex items-center">
         <Button
@@ -307,23 +338,38 @@ export function EditorToolbar({
           <DropdownMenuItem onClick={formatParagraph} className="gap-2 text-xs">
             <span className="font-medium">Normal Text</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => formatHeading("h1")} className="gap-2 text-xs">
+          <DropdownMenuItem
+            onClick={() => formatHeading("h1")}
+            className="gap-2 text-xs"
+          >
             <IconH1 className="size-4 text-primary" />
             <span>Heading 1</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => formatHeading("h2")} className="gap-2 text-xs">
+          <DropdownMenuItem
+            onClick={() => formatHeading("h2")}
+            className="gap-2 text-xs"
+          >
             <IconH2 className="size-4 text-primary" />
             <span>Heading 2</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => formatHeading("h3")} className="gap-2 text-xs">
+          <DropdownMenuItem
+            onClick={() => formatHeading("h3")}
+            className="gap-2 text-xs"
+          >
             <IconH3 className="size-4 text-primary" />
             <span>Heading 3</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={formatBulletList} className="gap-2 text-xs">
+          <DropdownMenuItem
+            onClick={formatBulletList}
+            className="gap-2 text-xs"
+          >
             <IconList className="size-4 text-emerald-500" />
             <span>Bullet List</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={formatNumberedList} className="gap-2 text-xs">
+          <DropdownMenuItem
+            onClick={formatNumberedList}
+            className="gap-2 text-xs"
+          >
             <IconListNumbers className="size-4 text-blue-500" />
             <span>Numbered List</span>
           </DropdownMenuItem>
@@ -376,7 +422,9 @@ export function EditorToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "underline")}
+          onClick={() =>
+            editor.dispatchCommand(FORMAT_TEXT_COMMAND, "underline")
+          }
           className={`size-8 p-0 ${
             isUnderline
               ? "bg-primary/15 text-primary hover:bg-primary/20"
@@ -391,7 +439,9 @@ export function EditorToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "strikethrough")}
+          onClick={() =>
+            editor.dispatchCommand(FORMAT_TEXT_COMMAND, "strikethrough")
+          }
           className={`size-8 p-0 ${
             isStrikethrough
               ? "bg-primary/15 text-primary hover:bg-primary/20"
@@ -451,7 +501,9 @@ export function EditorToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "center")}
+          onClick={() =>
+            editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "center")
+          }
           className="size-8 p-0 text-muted-foreground hover:text-foreground"
           title="Align Center"
         >
@@ -461,7 +513,9 @@ export function EditorToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "right")}
+          onClick={() =>
+            editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "right")
+          }
           className="size-8 p-0 text-muted-foreground hover:text-foreground"
           title="Align Right"
         >
@@ -471,7 +525,9 @@ export function EditorToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "justify")}
+          onClick={() =>
+            editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "justify")
+          }
           className="size-8 p-0 text-muted-foreground hover:text-foreground"
           title="Align Justify"
         >

@@ -5,7 +5,8 @@
 
 @theme inline {
   --font-sans: var(--font-active-sans);
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-purno: var(--font-purno-face), system-ui, sans-serif;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -48,7 +49,9 @@
 }
 
 :root {
-  --font-active-sans: var(--font-geist-sans), var(--font-purno-face), ui-sans-serif, system-ui, sans-serif;
+  --font-active-sans:
+    var(--font-geist-sans), var(--font-purno-face), ui-sans-serif, system-ui,
+    sans-serif;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -118,7 +121,20 @@
 }
 
 html[lang="bn"] {
-  --font-active-sans: var(--font-purno-face), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-active-sans:
+    var(--font-purno-face), var(--font-geist-sans), ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+html[data-admin-font="purno"] {
+  --font-active-sans: var(--font-purno-face), system-ui, sans-serif;
+}
+html[data-admin-font="geist"] {
+  --font-active-sans:
+    var(--font-geist-sans), var(--font-purno-face), system-ui, sans-serif;
+}
+html[data-admin-font="system"] {
+  --font-active-sans: system-ui, var(--font-purno-face), sans-serif;
 }
 
 @layer base {
@@ -132,7 +148,7 @@ html[lang="bn"] {
   }
   body {
     font-family: var(--font-active-sans);
-    @apply bg-background text-foreground;
+    @apply bg-sidebar text-foreground;
   }
 }
 
@@ -175,4 +191,8 @@ html[lang="bn"] {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+html {
+  background: var(--sidebar);
 }

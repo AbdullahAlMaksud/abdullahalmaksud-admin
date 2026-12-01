@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import React, { useEffect, useState } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   IconAdjustmentsHorizontal,
   IconArticle,
@@ -15,7 +15,7 @@ import {
   IconPalette,
   IconPhoto,
   IconSettings,
-} from "@tabler/icons-react"
+} from "@tabler/icons-react";
 
 import {
   SidebarGroup,
@@ -27,10 +27,11 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 export type NavIconKey =
+  | "cv"
   | "overview"
   | "projects"
   | "case-studies"
@@ -40,9 +41,13 @@ export type NavIconKey =
   | "media"
   | "messages"
   | "preference"
-  | "settings"
+  | "settings";
 
-const NAV_ICON_MAP: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
+const NAV_ICON_MAP: Record<
+  NavIconKey,
+  React.ComponentType<{ className?: string }>
+> = {
+  cv: IconArticle,
   overview: IconGauge,
   projects: IconFolderCode,
   "case-studies": IconBuildingArch,
@@ -53,85 +58,94 @@ const NAV_ICON_MAP: Record<NavIconKey, React.ComponentType<{ className?: string 
   messages: IconMessages,
   preference: IconAdjustmentsHorizontal,
   settings: IconSettings,
-}
+};
 
 export interface NavSubItem {
-  title: string
-  url: string
+  title: string;
+  url: string;
 }
 
 export interface NavItem {
-  title: string
-  url: string
-  icon: NavIconKey
-  subItems?: NavSubItem[]
+  title: string;
+  url: string;
+  icon: NavIconKey;
+  subItems?: NavSubItem[];
 }
 
 export interface NavGroup {
-  label?: string
-  items: NavItem[]
+  label?: string;
+  items: NavItem[];
 }
 
 export function NavMain({ groups }: { groups: NavGroup[] }) {
-  const pathname = usePathname()
+  const pathname = usePathname();
 
   const isUrlMatch = (targetUrl: string): boolean => {
     if (targetUrl === "/dashboard") {
-      return pathname === "/dashboard"
+      return pathname === "/dashboard";
     }
-    return pathname === targetUrl
-  }
+    return pathname === targetUrl;
+  };
 
   const isParentActive = (item: NavItem): boolean => {
     if (item.url === "/dashboard") {
-      return pathname === "/dashboard"
+      return pathname === "/dashboard";
     }
     if (pathname === item.url || pathname.startsWith(`${item.url}/`)) {
-      return true
+      return true;
     }
     return Boolean(
       item.subItems?.some(
         (sub) => pathname === sub.url || pathname.startsWith(`${sub.url}/`),
       ),
-    )
-  }
+    );
+  };
 
-  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {}
-    for (const group of groups) {
-      for (const item of group.items) {
-        if (item.subItems && item.subItems.length > 0) {
-          initial[item.title] = isParentActive(item)
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(
+    () => {
+      const initial: Record<string, boolean> = {};
+      for (const group of groups) {
+        for (const item of group.items) {
+          if (item.subItems && item.subItems.length > 0) {
+            initial[item.title] = isParentActive(item);
+          }
         }
       }
-    }
-    return initial
-  })
+      return initial;
+    },
+  );
 
   // Keep the active route's submenu expanded on navigation
   useEffect(() => {
     setExpandedMap((prev) => {
-      const next = { ...prev }
+      const next = { ...prev };
       for (const group of groups) {
         for (const item of group.items) {
-          if (item.subItems && item.subItems.length > 0 && isParentActive(item)) {
-            next[item.title] = true
+          if (
+            item.subItems &&
+            item.subItems.length > 0 &&
+            isParentActive(item)
+          ) {
+            next[item.title] = true;
           }
         }
       }
-      return next
-    })
+      return next;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname])
+  }, [pathname]);
 
   const toggleItem = (title: string) => {
-    setExpandedMap((prev) => ({ ...prev, [title]: !prev[title] }))
-  }
+    setExpandedMap((prev) => ({ ...prev, [title]: !prev[title] }));
+  };
 
   return (
     <div className="flex flex-col gap-1">
       {groups.map((group, gIdx) => (
-        <SidebarGroup key={group.label || `group-${gIdx}`} className="px-1.5 py-1">
+        <SidebarGroup
+          key={group.label || `group-${gIdx}`}
+          className="px-1.5 py-1"
+        >
           {group.label && (
             <SidebarGroupLabel className="px-2.5 h-6 text-[10.5px] font-normal text-neutral-500">
               {group.label}
@@ -140,10 +154,12 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
               {group.items.map((item) => {
-                const hasSubItems = Boolean(item.subItems && item.subItems.length > 0)
-                const active = isParentActive(item)
-                const isExpanded = !!expandedMap[item.title]
-                const IconComp = NAV_ICON_MAP[item.icon] || IconGauge
+                const hasSubItems = Boolean(
+                  item.subItems && item.subItems.length > 0,
+                );
+                const active = isParentActive(item);
+                const isExpanded = !!expandedMap[item.title];
+                const IconComp = NAV_ICON_MAP[item.icon] || IconGauge;
 
                 return (
                   <SidebarMenuItem key={item.title}>
@@ -160,7 +176,10 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                           <Link
                             href={item.url}
                             onClick={() => {
-                              setExpandedMap((prev) => ({ ...prev, [item.title]: true }))
+                              setExpandedMap((prev) => ({
+                                ...prev,
+                                [item.title]: true,
+                              }));
                             }}
                             className="flex flex-1 items-center gap-2 pl-2.5 pr-1 py-2 text-[12px] min-w-0"
                           >
@@ -185,7 +204,7 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                         {isExpanded && item.subItems && (
                           <SidebarMenuSub>
                             {item.subItems.map((sub) => {
-                              const subActive = isUrlMatch(sub.url)
+                              const subActive = isUrlMatch(sub.url);
                               return (
                                 <SidebarMenuSubItem key={sub.url}>
                                   <SidebarMenuSubButton
@@ -203,7 +222,7 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                                     </Link>
                                   </SidebarMenuSubButton>
                                 </SidebarMenuSubItem>
-                              )
+                              );
                             })}
                           </SidebarMenuSub>
                         )}
@@ -227,12 +246,12 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                       </SidebarMenuButton>
                     )}
                   </SidebarMenuItem>
-                )
+                );
               })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       ))}
     </div>
-  )
+  );
 }

@@ -1,4 +1,5 @@
 export type BlockType =
+  | "markdown"
   | "paragraph"
   | "heading"
   | "quote"
@@ -15,11 +16,14 @@ export interface BlogBlock {
     text?: string;
     level?: 1 | 2 | 3 | 4 | 5 | 6;
     listType?: "bullet" | "number";
+    style?: "ordered" | "unordered";
     items?: string[];
     code?: string;
     language?: string;
     url?: string;
+    src?: string;
     caption?: string;
+    author?: string;
     alt?: string;
     headers?: string[];
     rows?: string[][];

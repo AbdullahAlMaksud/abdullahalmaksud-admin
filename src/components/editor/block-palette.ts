@@ -1,6 +1,8 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
+import { $createMarkdownNode } from "./markdown-node";
 import {
   $createParagraphNode,
   $createTextNode,
@@ -46,6 +48,7 @@ import { $createImageNode, $isImageNode } from "./image-node";
 import { $createTableNode, $isTableNode } from "./table-node";
 
 export type NotionBlockKind =
+  | "markdown"
   | "paragraph"
   | "h1"
   | "h2"
@@ -69,6 +72,14 @@ export interface NotionBlockItem {
 }
 
 export const NOTION_BLOCK_ITEMS: NotionBlockItem[] = [
+  {
+    id: "markdown",
+    title: "markdown",
+    description: "mermaid",
+    keywords: ["markdown", "md", "flowchart", "mermaid", "diagram"],
+    convertible: false,
+    icon: IconTerminal2,
+  },
   {
     id: "paragraph",
     title: "Text",
@@ -167,6 +178,19 @@ export const NOTION_BLOCK_ITEMS: NotionBlockItem[] = [
   },
 ];
 
+export function useBlockItems() {
+  const { t } = useTranslation();
+  return NOTION_BLOCK_ITEMS.map((item) =>
+    item.id === "markdown"
+      ? {
+          ...item,
+          title: t("documentation.blockTitle"),
+          description: t("documentation.blockDescription"),
+        }
+      : item,
+  );
+}
+
 export interface ImageInsertRequest {
   mode: "cursor" | "insertAfter" | "replace";
   targetNodeKey?: string | null;
@@ -177,6 +201,8 @@ function createNodeForKind(
   initialText = "",
 ): LexicalNode {
   switch (kind) {
+    case "markdown":
+      return $createMarkdownNode(initialText || "\u0060\u0060\u0060mermaid\nflowchart TD\n  A[Start] --> B[Finish]\n\u0060\u0060\u0060");
     case "h1": {
       const n = $createHeadingNode("h1");
       if (initialText) n.append($createTextNode(initialText));
@@ -290,7 +316,10 @@ export function applyBlockSelection({
       );
       topTarget.replace(replacement);
 
-      if (kind === "divider" && !replacement.getNextSibling()) {
+      if (
+        (kind === "divider" || kind === "markdown") &&
+        !replacement.getNextSibling()
+      ) {
         const trailing = $createParagraphNode();
         replacement.insertAfter(trailing);
         trailing.select();
@@ -315,11 +344,14 @@ export function applyBlockSelection({
       root.append(newNode);
     }
 
-  if (kind === "divider" && !newNode.getNextSibling()) {
+    if (kind === "divider" && !newNode.getNextSibling()) {
       const trailing = $createParagraphNode();
       newNode.insertAfter(trailing);
       trailing.select();
-    } else if (kind === "table" && !newNode.getNextSibling()) {
+    } else if (
+      (kind === "table" || kind === "markdown") &&
+      !newNode.getNextSibling()
+    ) {
       const trailing = $createParagraphNode();
       newNode.insertAfter(trailing);
     } else {
@@ -435,7 +467,10 @@ export function insertImageBlock({
 /**
  * Duplicates a top-level block right below itself.
  */
-export function duplicateBlockByKey(editor: LexicalEditor, nodeKey: string): void {
+export function duplicateBlockByKey(
+  editor: LexicalEditor,
+  nodeKey: string,
+): void {
   editor.update(() => {
     const node = $getNodeByKey(nodeKey);
     const top = node?.getTopLevelElement();
@@ -456,7 +491,10 @@ export function duplicateBlockByKey(editor: LexicalEditor, nodeKey: string): voi
     } else if ($isHorizontalRuleNode(top)) {
       clone = $createHorizontalRuleNode();
     } else if ($isHeadingNode(top)) {
-      clone = createNodeForKind(top.getTag() as "h1" | "h2" | "h3", top.getTextContent());
+      clone = createNodeForKind(
+        top.getTag() as "h1" | "h2" | "h3",
+        top.getTextContent(),
+      );
     } else if ($isQuoteNode(top)) {
       clone = createNodeForKind("quote", top.getTextContent());
     } else if ($isCodeNode(top)) {
@@ -465,7 +503,9 @@ export function duplicateBlockByKey(editor: LexicalEditor, nodeKey: string): voi
       if (text) code.append($createTextNode(text));
       clone = code;
     } else if ($isListNode(top)) {
-      const list = $createListNode(top.getListType() === "number" ? "number" : "bullet");
+      const list = $createListNode(
+        top.getListType() === "number" ? "number" : "bullet",
+      );
       top.getChildren().forEach((child) => {
         const li = $createListItemNode();
         const t = child.getTextContent();

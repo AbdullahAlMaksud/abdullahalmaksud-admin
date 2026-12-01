@@ -10,7 +10,7 @@ import {
 } from "@lexical/react/LexicalTypeaheadMenuPlugin";
 import type { TextNode } from "lexical";
 import {
-  NOTION_BLOCK_ITEMS,
+  useBlockItems,
   applyBlockSelection,
   type ImageInsertRequest,
   type NotionBlockItem,
@@ -32,7 +32,10 @@ interface SlashCommandPluginProps {
 /**
  * Notion-style "/" slash-command palette for inserting or converting blocks anywhere while typing.
  */
-export function SlashCommandPlugin({ onRequestImage }: SlashCommandPluginProps) {
+export function SlashCommandPlugin({
+  onRequestImage,
+}: SlashCommandPluginProps) {
+  const blockItems = useBlockItems();
   const [editor] = useLexicalComposerContext();
   const [queryString, setQueryString] = useState<string | null>(null);
 
@@ -42,15 +45,17 @@ export function SlashCommandPlugin({ onRequestImage }: SlashCommandPluginProps) 
 
   const options = useMemo(() => {
     const q = (queryString || "").trim().toLowerCase();
-    return NOTION_BLOCK_ITEMS.filter((item) => {
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.keywords.some((kw) => kw.includes(q))
-      );
-    }).map((item) => new SlashCommandOption(item));
-  }, [queryString]);
+    return blockItems
+      .filter((item) => {
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.keywords.some((kw) => kw.includes(q))
+        );
+      })
+      .map((item) => new SlashCommandOption(item));
+  }, [queryString, blockItems]);
 
   const onSelectOption = useCallback(
     (

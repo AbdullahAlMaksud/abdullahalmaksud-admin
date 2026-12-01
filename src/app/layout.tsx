@@ -1,3 +1,4 @@
+import { AdminAppearanceProvider } from "@/components/admin-appearance-provider";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
@@ -101,7 +102,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col font-sans">
         <AuthProvider>
           <I18nProvider>
-            {children}
+            <AdminAppearanceProvider>{children}</AdminAppearanceProvider>
           </I18nProvider>
           <Toaster />
         </AuthProvider>

@@ -8,7 +8,7 @@ export async function getBlogs(params?: {
   category?: string;
   featured?: boolean;
 }): Promise<PaginatedResponse<Blog>> {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ admin: "true" });
   if (params?.page) query.set("page", params.page.toString());
   if (params?.limit) query.set("limit", params.limit.toString());
   if (params?.published !== undefined)
@@ -46,7 +46,7 @@ export async function getBlogs(params?: {
 }
 
 export async function getBlogBySlug(slug: string): Promise<ApiResponse<Blog>> {
-  return apiClient.get<ApiResponse<Blog>>(`/api/v1/blogs/${slug}`);
+  return apiClient.get<ApiResponse<Blog>>(`/api/v1/blogs/${slug}?admin=true`);
 }
 
 export async function getBlogById(id: string): Promise<ApiResponse<Blog>> {

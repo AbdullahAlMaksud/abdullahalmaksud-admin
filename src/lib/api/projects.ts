@@ -5,7 +5,7 @@ export async function getProjects(params?: {
   category?: string;
   featured?: boolean;
 }): Promise<Project[]> {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ admin: "true" });
   if (params?.category) query.set("category", params.category);
   if (params?.featured !== undefined)
     query.set("featured", params.featured.toString());
@@ -25,7 +25,7 @@ export async function getProjects(params?: {
 }
 
 export async function getProjectBySlug(slug: string): Promise<Project> {
-  return apiClient.get<Project>(`/api/v1/projects/${slug}`);
+  return apiClient.get<Project>(`/api/v1/projects/${slug}?admin=true`);
 }
 
 export async function getProjectById(id: string): Promise<ApiResponse<Project>> {

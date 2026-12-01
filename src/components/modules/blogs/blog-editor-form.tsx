@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import {
+  LocalizedContentEditor,
+  type ContentEditorProps,
+} from "@/components/editor/localized-content-editor";
+import type { ContentLocale } from "@/lib/api/types";
+
+import React, { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Blog } from "@/lib/api/types";
@@ -40,6 +47,9 @@ import {
 import { toast } from "sonner";
 
 interface BlogEditorFormProps {
+  contentLocale?: ContentLocale;
+  onSaved?: (record: Blog) => void;
+  onContentDirty?: () => void;
   initialBlog?: Blog | null;
   mode?: "create" | "edit";
 }
@@ -55,10 +65,45 @@ const DEFAULT_CATEGORIES = [
   "Tutorial",
 ];
 
-export function BlogEditorForm({
+export function BlogEditorForm(props: BlogEditorFormProps) {
+  return (
+    <LocalizedContentEditor<Blog>
+      kind="blogs"
+      initialRecord={props.initialBlog}
+      Editor={BlogEditorFormVariant}
+      editorProps={props}
+    />
+  );
+}
+
+function BlogEditorFormVariant({
+  record,
+  locale,
+  onSaved,
+  onDirty,
+  editorProps,
+}: ContentEditorProps<Blog>) {
+  const props = editorProps as BlogEditorFormProps;
+  return (
+    <BlogEditorFormBase
+      {...props}
+      initialBlog={record}
+      mode={record?.id || record?._id ? "edit" : "create"}
+      contentLocale={locale}
+      onSaved={onSaved}
+      onContentDirty={onDirty}
+    />
+  );
+}
+
+function BlogEditorFormBase({
   initialBlog,
+  contentLocale = "bn",
+  onSaved,
+  onContentDirty,
   mode = "create",
 }: BlogEditorFormProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const isEditing = mode === "edit" && !!initialBlog;
 
@@ -68,15 +113,15 @@ export function BlogEditorForm({
   const [isSlugManual, setIsSlugManual] = useState(!!initialBlog?.slug);
   const [excerpt, setExcerpt] = useState(initialBlog?.excerpt || "");
   const [coverImage, setCoverImage] = useState(
-    initialBlog?.coverImage || initialBlog?.cover || ""
+    initialBlog?.coverImage || initialBlog?.cover || "",
   );
   const [author] = useState(
     typeof initialBlog?.author === "object"
       ? initialBlog?.author?.name || "Abdullah Al Maksud"
-      : initialBlog?.author || "Abdullah Al Maksud"
+      : initialBlog?.author || "Abdullah Al Maksud",
   );
   const [category, setCategory] = useState(
-    initialBlog?.category || "Engineering"
+    initialBlog?.category || "Engineering",
   );
   const [customCategory, setCustomCategory] = useState("");
   const [isCustomCategory, setIsCustomCategory] = useState(false);
@@ -85,26 +130,26 @@ export function BlogEditorForm({
   const [tags, setTags] = useState<string[]>(
     initialBlog?.tags && Array.isArray(initialBlog.tags)
       ? initialBlog.tags
-      : ["nextjs", "webdev"]
+      : ["nextjs", "webdev"],
   );
   const [tagInput, setTagInput] = useState("");
 
   // Publish & Featured
   const [isPublished] = useState(
-    !!(initialBlog?.isPublished ?? initialBlog?.published ?? false)
+    !!(initialBlog?.isPublished ?? initialBlog?.published ?? false),
   );
   const [featured, setFeatured] = useState(!!initialBlog?.featured);
   const [featuredType, setFeaturedType] = useState<
     "large" | "small" | "standard" | ""
   >(initialBlog?.featuredType || "standard");
   const [readingTime, setReadingTime] = useState(
-    initialBlog?.readingTime || "5 min read"
+    initialBlog?.readingTime || "5 min read",
   );
 
   // SEO
   const [metaTitle, setMetaTitle] = useState(initialBlog?.metaTitle || "");
   const [metaDescription, setMetaDescription] = useState(
-    initialBlog?.metaDescription || ""
+    initialBlog?.metaDescription || "",
   );
 
   // Content Blocks
@@ -114,6 +159,14 @@ export function BlogEditorForm({
     }
     return [];
   });
+
+  const previousContent = useRef<string | null>(null);
+  const trackContent = (next: BlogBlock[]) => {
+    const value = JSON.stringify(next);
+    if (previousContent.current !== null && previousContent.current !== value)
+      onContentDirty?.();
+    previousContent.current = value;
+  };
 
   // UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -146,8 +199,9 @@ export function BlogEditorForm({
 
   const handleEditorChange = (
     newBlocks: BlogBlock[],
-    serialized: SerializedEditorContent
+    serialized: SerializedEditorContent,
   ) => {
+    trackContent(newBlocks);
     setBlocks(newBlocks);
     // Auto-calculate reading time: ~200 words per minute
     const minutes = Math.max(1, Math.ceil(serialized.wordCount / 200));
@@ -197,6 +251,9 @@ export function BlogEditorForm({
 
       // Storing block-by-block data directly into `content`
       const payload: Partial<Blog> = {
+        locale: contentLocale,
+        expectedRevision: initialBlog?.expectedRevision || 0,
+        expectedSourceRevision: initialBlog?.sourceRevision,
         title: title.trim(),
         slug: slug.trim(),
         content: blocks, // Array of structured blocks (BlogBlock[])
@@ -226,18 +283,28 @@ export function BlogEditorForm({
       if (isEditing) {
         const blogId = initialBlog.id || initialBlog._id;
         if (!blogId) throw new Error("Blog ID is missing for update.");
-        await updateBlog(blogId, payload);
+        const saved = await updateBlog(blogId, payload);
+        if (saved.data && onSaved) {
+          onSaved(saved.data);
+          toast.success(t("contentWorkflow.saved"));
+          return;
+        }
         toast.success(
           publishState
             ? "Article published successfully!"
-            : "Draft saved successfully!"
+            : "Draft saved successfully!",
         );
       } else {
-        await createBlog(payload as any);
+        const saved = await createBlog(payload as any);
+        if (saved.data && onSaved) {
+          onSaved(saved.data);
+          toast.success(t("contentWorkflow.saved"));
+          return;
+        }
         toast.success(
           publishState
             ? "Article created and published!"
-            : "Draft created successfully!"
+            : "Draft created successfully!",
         );
       }
 
@@ -280,7 +347,9 @@ export function BlogEditorForm({
             icon={<IconLink className="size-3.5 text-primary" />}
           >
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-muted-foreground font-mono shrink-0">/blog/</span>
+              <span className="text-muted-foreground font-mono shrink-0">
+                /blog/
+              </span>
               <Input
                 value={slug}
                 onChange={handleSlugChange}
@@ -352,7 +421,10 @@ export function BlogEditorForm({
                           {cat}
                         </SelectItem>
                       ))}
-                      <SelectItem value="custom" className="text-xs text-primary font-medium">
+                      <SelectItem
+                        value="custom"
+                        className="text-xs text-primary font-medium"
+                      >
                         + Add Custom Category...
                       </SelectItem>
                     </SelectContent>
@@ -423,7 +495,10 @@ export function BlogEditorForm({
           >
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label htmlFor="readingTime" className="text-xs font-medium text-muted-foreground">
+                <Label
+                  htmlFor="readingTime"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   Estimated Reading Time
                 </Label>
                 <Input
@@ -488,7 +563,10 @@ export function BlogEditorForm({
           >
             <div className="space-y-2.5 text-xs">
               <div className="space-y-1">
-                <Label htmlFor="metaTitle" className="text-xs text-muted-foreground">
+                <Label
+                  htmlFor="metaTitle"
+                  className="text-xs text-muted-foreground"
+                >
                   Meta Title
                 </Label>
                 <Input
@@ -501,7 +579,10 @@ export function BlogEditorForm({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="metaDesc" className="text-xs text-muted-foreground">
+                <Label
+                  htmlFor="metaDesc"
+                  className="text-xs text-muted-foreground"
+                >
                   Meta Description
                 </Label>
                 <textarea
@@ -541,22 +622,24 @@ export function BlogEditorForm({
             ) : (
               <IconDeviceFloppy className="size-3.5" />
             )}
-            <span>Save Draft</span>
+            <span>{t("contentWorkflow.saveDraft")}</span>
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => handleSave(true)}
-            className="h-8 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            {isSubmitting ? (
-              <IconLoader2 className="size-3.5 animate-spin" />
-            ) : (
-              <IconSend className="size-3.5" />
-            )}
-            <span>{isEditing ? "Update & Publish" : "Publish Article"}</span>
-          </Button>
+          {!onSaved && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => handleSave(true)}
+              className="h-8 gap-1.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {isSubmitting ? (
+                <IconLoader2 className="size-3.5 animate-spin" />
+              ) : (
+                <IconSend className="size-3.5" />
+              )}
+              <span>{isEditing ? "Update & Publish" : "Publish Article"}</span>
+            </Button>
+          )}
         </>
       }
     />

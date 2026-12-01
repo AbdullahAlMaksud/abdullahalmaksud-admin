@@ -1,20 +1,27 @@
-"use client"
+"use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react"
-import { useRouter } from "next/navigation"
-import { getCurrentUser, signOut } from "@/lib/api/auth"
-import { User, Session } from "@/lib/api/types"
-import { IconLoader2 } from "@tabler/icons-react"
-import { toast } from "sonner"
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import { useRouter } from "next/navigation";
+import { getCurrentUser, signOut } from "@/lib/api/auth";
+import { User, Session } from "@/lib/api/types";
+import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 interface AuthContextType {
-  user: User | null
-  session: Session | null
-  loading: boolean
-  isAuthenticated: boolean
-  isAdmin: boolean
-  logout: () => Promise<void>
-  refreshUser: () => Promise<void>
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -25,60 +32,60 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   logout: async () => {},
   refreshUser: async () => {},
-})
+});
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
-  const router = useRouter()
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   const refreshUser = useCallback(async () => {
     try {
-      setLoading(true)
-      const res = await getCurrentUser()
+      setLoading(true);
+      const res = await getCurrentUser();
       const raw = res as unknown as {
         user?: User;
         session?: Session;
         data?: { user?: User; session?: Session };
-      }
-      const userData = raw?.data?.user || raw?.user || null
-      const sessionData = raw?.data?.session || raw?.session || null
+      };
+      const userData = raw?.data?.user || raw?.user || null;
+      const sessionData = raw?.data?.session || raw?.session || null;
       if (userData) {
-        setUser(userData)
-        setSession(sessionData)
+        setUser(userData);
+        setSession(sessionData);
       } else {
-        setUser(null)
-        setSession(null)
+        setUser(null);
+        setSession(null);
       }
     } catch {
-      setUser(null)
-      setSession(null)
+      setUser(null);
+      setSession(null);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    refreshUser()
-  }, [refreshUser])
+    refreshUser();
+  }, [refreshUser]);
 
   const logout = async () => {
     try {
-      await signOut()
-      setUser(null)
-      setSession(null)
-      toast.success("Logged out successfully")
-      router.push("/login")
+      await signOut();
+      setUser(null);
+      setSession(null);
+      toast.success("Logged out successfully");
+      router.push("/login");
     } catch {
-      setUser(null)
-      setSession(null)
-      router.push("/login")
+      setUser(null);
+      setSession(null);
+      router.push("/login");
     }
-  }
+  };
 
-  const isAuthenticated = !!user
-  const isAdmin = user?.role === "admin"
+  const isAuthenticated = !!user;
+  const isAdmin = user?.role === "admin";
 
   return (
     <AuthContext.Provider
@@ -94,11 +101,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
 
 export function useAuth() {
-  return useContext(AuthContext)
+  return useContext(AuthContext);
 }
 
 /**
@@ -106,37 +113,33 @@ export function useAuth() {
  * Enforces authentication and strict admin role verification.
  * Redirects non-admin or unauthenticated users to /login immediately.
  */
-export function DashboardAuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, loading, isAdmin, logout } = useAuth()
-  const router = useRouter()
+export function DashboardAuthGuard({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user, loading, isAdmin, logout } = useAuth();
+  const { t } = useTranslation();
+  const router = useRouter();
 
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        router.replace("/login")
+        router.replace("/login");
       } else if (!isAdmin) {
-        toast.error("Access denied. Only administrators are authorized to access this portal.")
-        logout()
+        toast.error(
+          "Access denied. Only administrators are authorized to access this portal.",
+        );
+        logout();
       }
     }
-  }, [user, loading, isAdmin, router, logout])
+  }, [user, loading, isAdmin, router, logout]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <IconLoader2 className="size-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground font-medium">
-            Verifying admin session...
-          </p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <FullScreenLoader label={t("loading.session")} />;
 
   if (!user || !isAdmin) {
-    return null
+    return null;
   }
 
-  return <>{children}</>
+  return <>{children}</>;
 }

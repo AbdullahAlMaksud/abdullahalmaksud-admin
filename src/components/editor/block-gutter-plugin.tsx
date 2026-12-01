@@ -21,7 +21,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import {
-  NOTION_BLOCK_ITEMS,
+  useBlockItems,
   applyBlockSelection,
   deleteBlockByKey,
   duplicateBlockByKey,
@@ -55,6 +55,7 @@ export function BlockGutterPlugin({
   anchorElem,
   onRequestImage,
 }: BlockGutterPluginProps) {
+  const blockItems = useBlockItems();
   const [editor] = useLexicalComposerContext();
   const menuRef = useRef<HTMLDivElement>(null);
   const targetLineRef = useRef<HTMLDivElement>(null);
@@ -68,7 +69,7 @@ export function BlockGutterPlugin({
   const isOnMenu = useCallback((element: HTMLElement): boolean => {
     return Boolean(
       element.closest("[data-block-gutter-menu]") ||
-        element.closest("[data-block-gutter-popover]"),
+      element.closest("[data-block-gutter-popover]"),
     );
   }, []);
 
@@ -125,7 +126,8 @@ export function BlockGutterPlugin({
 
     editor.getEditorState().read(() => {
       let top = hoveredElem
-        ? $getNearestNodeFromDOMNode(hoveredElem)?.getTopLevelElement() ?? null
+        ? ($getNearestNodeFromDOMNode(hoveredElem)?.getTopLevelElement() ??
+          null)
         : null;
 
       if (!top) {
@@ -270,7 +272,7 @@ export function BlockGutterPlugin({
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Add Block
                 </div>
-                {NOTION_BLOCK_ITEMS.map((item) => {
+                {blockItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -311,8 +313,9 @@ export function BlockGutterPlugin({
                       <span>← Turn Into</span>
                     </button>
                     <div className="max-h-56 overflow-y-auto space-y-0.5 pt-0.5 border-t border-border/60">
-                      {NOTION_BLOCK_ITEMS.filter((b) => b.convertible).map(
-                        (item) => {
+                      {blockItems
+                        .filter((b) => b.convertible)
+                        .map((item) => {
                           const Icon = item.icon;
                           return (
                             <button
@@ -325,8 +328,7 @@ export function BlockGutterPlugin({
                               <span>{item.title}</span>
                             </button>
                           );
-                        },
-                      )}
+                        })}
                     </div>
                   </>
                 ) : (
@@ -381,9 +383,11 @@ export function BlockGutterPlugin({
                     <button
                       type="button"
                       onClick={() => {
-                        const targetExists = editor.getEditorState().read(() =>
-                          Boolean($getNodeByKey(popover.targetNodeKey)),
-                        );
+                        const targetExists = editor
+                          .getEditorState()
+                          .read(() =>
+                            Boolean($getNodeByKey(popover.targetNodeKey)),
+                          );
                         if (targetExists) {
                           deleteBlockByKey(editor, popover.targetNodeKey);
                         }

@@ -97,23 +97,7 @@ export function CaseStudiesTable({
     }
   }
 
-  const handleTogglePublished = async (item: CaseStudy) => {
-    const targetId = item.id || item._id
-    if (!targetId) return
-
-    try {
-      const res = await updateCaseStudy(targetId, {
-        isPublished: !item.isPublished,
-      })
-      toast.success(
-        !item.isPublished ? "Published live" : "Moved to drafts"
-      )
-      if (res.data) onUpdateSuccess(res.data)
-    } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : "Failed to toggle published status"
-      toast.error(errMsg)
-    }
-  }
+  const handleTogglePublished = (item: CaseStudy) => onEdit(item)
 
   return (
     <div className="space-y-4 min-w-0 w-full">
@@ -240,7 +224,7 @@ export function CaseStudiesTable({
                       <button
                         onClick={() => handleTogglePublished(item)}
                         className="cursor-pointer"
-                        title="Click to toggle publish status"
+                        title={t("contentWorkflow.reviewPublication")}
                       >
                         {item.isPublished ? (
                           <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">

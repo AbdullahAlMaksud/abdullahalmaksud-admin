@@ -30,16 +30,11 @@ import { KeyboardShortcutsPlugin } from "./keyboard-shortcuts-plugin";
 import { BlockGutterPlugin } from "./block-gutter-plugin";
 import { SlashCommandPlugin } from "./slash-command-plugin";
 import { InsertImageDialog } from "./insert-image-dialog";
-import {
-  insertImageBlock,
-  type ImageInsertRequest,
-} from "./block-palette";
+import { insertImageBlock, type ImageInsertRequest } from "./block-palette";
 import { ImageNode } from "./image-node";
 import { TableNode } from "./table-node";
-import {
-  lexicalToBlocks,
-  populateEditorFromBlocks,
-} from "./block-serializer";
+import { MarkdownNode } from "./markdown-node";
+import { lexicalToBlocks, populateEditorFromBlocks } from "./block-serializer";
 import type { BlogBlock, SerializedEditorContent } from "./block-types";
 import { IconBraces, IconWriting } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +49,7 @@ export interface LexicalBlockEditorProps {
   assetModule?: string;
   folderKey?: string;
   showToolbar?: boolean;
+  stickyHeader?: React.ReactNode;
 }
 
 /**
@@ -125,6 +121,7 @@ export function LexicalBlockEditor({
   assetModule = "blog",
   folderKey = "misc",
   showToolbar = true,
+  stickyHeader,
 }: LexicalBlockEditorProps) {
   const [floatingAnchorElem, setFloatingAnchorElem] =
     useState<HTMLDivElement | null>(null);
@@ -157,6 +154,7 @@ export function LexicalBlockEditor({
       HorizontalRuleNode,
       ImageNode,
       TableNode,
+      MarkdownNode,
     ],
     onError(error: Error) {
       console.error("[LexicalEditor Error]:", error);
@@ -184,12 +182,22 @@ export function LexicalBlockEditor({
       }
     >
       <LexicalComposer initialConfig={editorConfig}>
-        {showToolbar && (
-          <EditorToolbar
-            borderless={borderless}
-            onRequestImage={() => setImageModalRequest({ mode: "cursor" })}
-          />
-        )}
+        <div
+          className={
+            borderless
+              ? "sticky top-[var(--editor-top-offset,0px)] z-20 bg-background"
+              : undefined
+          }
+          data-editor-sticky-header={borderless || undefined}
+        >
+          {stickyHeader}
+          {showToolbar && (
+            <EditorToolbar
+              borderless={borderless}
+              onRequestImage={() => setImageModalRequest({ mode: "cursor" })}
+            />
+          )}
+        </div>
 
         {/* Content Editable Canvas with Left Gutter Margin for + / Drag Handle */}
         <div
@@ -266,7 +274,9 @@ export function LexicalBlockEditor({
               </span>
             </span>
             <span>{stats.wordCount} words</span>
-            <span className="hidden sm:inline">{stats.charCount} characters</span>
+            <span className="hidden sm:inline">
+              {stats.charCount} characters
+            </span>
             <span className="hidden md:inline text-muted-foreground/60 font-mono text-[11px]">
               Type &apos;/&apos; for blocks
             </span>

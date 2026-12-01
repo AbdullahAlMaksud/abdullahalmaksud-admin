@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import React, { useState, useRef, useEffect } from "react"
-import { apiClient } from "@/lib/api/client"
+import React, { useState, useRef, useEffect } from "react";
+import { apiClient } from "@/lib/api/client";
 import {
   buildAssetDirectory,
   normalizeAssetModule,
   resolveAssetUrl,
   sanitizeAssetKey,
-} from "@/lib/asset-url"
-import { AssetFolderPicker } from "@/components/ui/asset-folder-picker"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { BlobMediaDialog } from "@/components/ui/blob-media-dialog"
+} from "@/lib/asset-url";
+import { AssetFolderPicker } from "@/components/ui/asset-folder-picker";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { BlobMediaDialog } from "@/components/ui/blob-media-dialog";
 import {
   IconX,
   IconLoader2,
@@ -20,17 +20,20 @@ import {
   IconUpload,
   IconReplace,
   IconFolder,
-} from "@tabler/icons-react"
-import { toast } from "sonner"
+} from "@tabler/icons-react";
+import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 interface ImageUploadProps {
-  value: string
-  onChange: (path: string) => void
-  label?: string
-  placeholder?: string
-  disabled?: boolean
-  module?: string
-  folderKey?: string
+  value: string;
+  onChange: (path: string) => void;
+  label?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  module?: string;
+  folderKey?: string;
+  compact?: boolean;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 export function ImageUpload({
@@ -40,68 +43,202 @@ export function ImageUpload({
   disabled = false,
   module = "general",
   folderKey = "misc",
+  compact = false,
+  onUploadingChange,
 }: ImageUploadProps) {
-  const [isUploading, setIsUploading] = useState(false)
-  const [isBlobModalOpen, setIsBlobModalOpen] = useState(false)
-  const [showFolderPicker, setShowFolderPicker] = useState(false)
-  const [isCustomFolder, setIsCustomFolder] = useState(false)
-  const [customModule, setCustomModule] = useState(() => normalizeAssetModule(module))
+  const { t } = useTranslation();
+  const [isUploading, setIsUploading] = useState(false);
+  const [isBlobModalOpen, setIsBlobModalOpen] = useState(false);
+  const [showFolderPicker, setShowFolderPicker] = useState(false);
+  const [isCustomFolder, setIsCustomFolder] = useState(false);
+  const [customModule, setCustomModule] = useState(() =>
+    normalizeAssetModule(module),
+  );
   const [customFolderKey, setCustomFolderKey] = useState(() =>
     sanitizeAssetKey(folderKey, "misc"),
-  )
-  const [imageError, setImageError] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  );
+  const [imageError, setImageError] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const effectiveModule = isCustomFolder ? customModule : normalizeAssetModule(module)
+  const effectiveModule = isCustomFolder
+    ? customModule
+    : normalizeAssetModule(module);
   const effectiveFolderKey = isCustomFolder
     ? sanitizeAssetKey(customFolderKey, "misc")
-    : sanitizeAssetKey(folderKey, "misc")
-  const targetDirectory = buildAssetDirectory(effectiveModule, effectiveFolderKey)
-  const previewUrl = resolveAssetUrl(value)
+    : sanitizeAssetKey(folderKey, "misc");
+  const targetDirectory = buildAssetDirectory(
+    effectiveModule,
+    effectiveFolderKey,
+  );
+  const previewUrl = resolveAssetUrl(value);
 
   useEffect(() => {
-    setImageError(false)
-  }, [value])
+    setImageError(false);
+  }, [value]);
 
   const handleToggleFolderPicker = () => {
     if (!showFolderPicker && !isCustomFolder) {
-      setCustomModule(normalizeAssetModule(module))
-      setCustomFolderKey(sanitizeAssetKey(folderKey, "misc"))
+      setCustomModule(normalizeAssetModule(module));
+      setCustomFolderKey(sanitizeAssetKey(folderKey, "misc"));
     }
-    setShowFolderPicker((prev) => !prev)
-  }
+    setShowFolderPicker((prev) => !prev);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     // Limit to 10MB
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("File size must be under 10MB")
-      return
+      toast.error("File size must be under 10MB");
+      return;
     }
 
     try {
-      setIsUploading(true)
-      const uploadedPath = await apiClient.upload(file, effectiveModule, effectiveFolderKey)
-      onChange(uploadedPath)
-      setImageError(false)
-      toast.success(`Uploaded to ${uploadedPath}`)
+      setIsUploading(true);
+      onUploadingChange?.(true);
+      const uploadedPath = await apiClient.upload(
+        file,
+        effectiveModule,
+        effectiveFolderKey,
+      );
+      onChange(uploadedPath);
+      setImageError(false);
+      toast.success(
+        compact ? t("imageUpload.uploaded") : `Uploaded to ${uploadedPath}`,
+      );
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : "Failed to upload image"
-      toast.error(errMsg)
+      const errMsg =
+        error instanceof Error ? error.message : "Failed to upload image";
+      toast.error(errMsg);
     } finally {
-      setIsUploading(false)
+      setIsUploading(false);
+      onUploadingChange?.(false);
       if (fileInputRef.current) {
-        fileInputRef.current.value = ""
+        fileInputRef.current.value = "";
       }
     }
-  }
+  };
 
   const handleRemove = () => {
-    onChange("")
-    setImageError(false)
-  }
+    onChange("");
+    setImageError(false);
+  };
+
+  if (compact)
+    return (
+      <div className="min-w-0 space-y-1.5">
+        <Label className="text-xs font-medium">{label}</Label>
+        <div className="flex min-w-0 items-center gap-3 border border-border bg-background p-2.5">
+          <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden border bg-muted/30">
+            {value && !imageError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewUrl}
+                alt={label}
+                className="size-full object-cover"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <IconPhoto
+                className="size-5 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={disabled || isUploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploading ? (
+                <IconLoader2 className="size-3 animate-spin" />
+              ) : (
+                <IconUpload className="size-3" />
+              )}
+              {t(value ? "imageUpload.replace" : "imageUpload.upload")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={disabled || isUploading}
+              onClick={() => setIsBlobModalOpen(true)}
+            >
+              <IconCloud className="size-3" />
+              {t("imageUpload.library")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7"
+              disabled={disabled || isUploading}
+              onClick={handleToggleFolderPicker}
+              aria-label={t("imageUpload.folder")}
+              title={t("imageUpload.folder")}
+            >
+              <IconFolder className="size-3.5" />
+            </Button>
+            {value && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                disabled={disabled || isUploading}
+                onClick={handleRemove}
+                aria-label={t("imageUpload.remove")}
+                title={t("imageUpload.remove")}
+              >
+                <IconX className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        </div>
+        {showFolderPicker && (
+          <AssetFolderPicker
+            compact
+            module={effectiveModule}
+            folderKey={isCustomFolder ? customFolderKey : effectiveFolderKey}
+            onModuleChange={(mod) => {
+              setIsCustomFolder(true);
+              setCustomModule(mod);
+            }}
+            onFolderKeyChange={(key) => {
+              setIsCustomFolder(true);
+              setCustomFolderKey(key);
+            }}
+            disabled={disabled || isUploading}
+          />
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          disabled={disabled || isUploading}
+          className="hidden"
+          aria-label={t("imageUpload.uploadNamed", { name: label })}
+        />
+        <BlobMediaDialog
+          open={isBlobModalOpen}
+          onOpenChange={setIsBlobModalOpen}
+          onSelect={(path) => {
+            onChange(path);
+            setImageError(false);
+          }}
+          currentValue={value}
+          defaultModule={effectiveModule}
+          defaultFolderKey={effectiveFolderKey}
+        />
+      </div>
+    );
 
   return (
     <div className="space-y-2">
@@ -116,7 +253,9 @@ export function ImageUpload({
             title={`Target folder: ${targetDirectory}`}
           >
             <IconFolder className="size-3" />
-            <span className="font-mono max-w-[160px] truncate">{targetDirectory}</span>
+            <span className="font-mono max-w-[160px] truncate">
+              {targetDirectory}
+            </span>
           </button>
           <span className="text-muted-foreground/40 text-xs">·</span>
           <button
@@ -137,12 +276,12 @@ export function ImageUpload({
           module={effectiveModule}
           folderKey={isCustomFolder ? customFolderKey : effectiveFolderKey}
           onModuleChange={(mod) => {
-            setIsCustomFolder(true)
-            setCustomModule(mod)
+            setIsCustomFolder(true);
+            setCustomModule(mod);
           }}
           onFolderKeyChange={(key) => {
-            setIsCustomFolder(true)
-            setCustomFolderKey(key)
+            setIsCustomFolder(true);
+            setCustomFolderKey(key);
           }}
           disabled={disabled || isUploading}
         />
@@ -181,7 +320,10 @@ export function ImageUpload({
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-mono truncate text-foreground font-medium" title={value}>
+              <p
+                className="text-xs font-mono truncate text-foreground font-medium"
+                title={value}
+              >
                 {value}
               </p>
               <p className="text-[10px] text-emerald-500 font-medium mt-0.5 flex items-center gap-1">
@@ -234,7 +376,9 @@ export function ImageUpload({
       ) : (
         <div
           className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-5 transition-all text-center ${
-            disabled || isUploading ? "opacity-50 pointer-events-none" : "hover:bg-muted/30 hover:border-primary/40"
+            disabled || isUploading
+              ? "opacity-50 pointer-events-none"
+              : "hover:bg-muted/30 hover:border-primary/40"
           }`}
         >
           {isUploading ? (
@@ -286,13 +430,13 @@ export function ImageUpload({
         open={isBlobModalOpen}
         onOpenChange={setIsBlobModalOpen}
         onSelect={(path) => {
-          onChange(path)
-          setImageError(false)
+          onChange(path);
+          setImageError(false);
         }}
         currentValue={value}
         defaultModule={effectiveModule}
         defaultFolderKey={effectiveFolderKey}
       />
     </div>
-  )
+  );
 }

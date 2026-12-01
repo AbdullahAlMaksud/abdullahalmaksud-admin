@@ -1,10 +1,53 @@
+export type ContentLocale = "bn" | "en";
+export interface LocalizedRecord {
+  id?: string;
+  _id?: string;
+  title?: string;
+  content?: any;
+  locale?: ContentLocale;
+  expectedRevision?: number;
+  draftRevisionHash?: string;
+  sourceRevision?: string;
+  expectedSourceRevision?: string;
+  localization?: Record<
+    ContentLocale,
+    {
+      revision: number;
+      hasDraft: boolean;
+      isPublished: boolean;
+      needsUpdate: boolean;
+      publishedNeedsUpdate?: boolean;
+      sync?: Partial<
+        Record<
+          "draft" | "published",
+          { status: "pending" | "failed" | "synced"; message?: string }
+        >
+      >;
+    }
+  >;
+}
+export interface TranslationJob {
+  id: string;
+  sourceLocale: ContentLocale;
+  targetLocale: ContentLocale;
+  state: string;
+  completed: number;
+  total: number;
+  error?: string;
+  nextRetryAt?: string;
+}
 export interface CoreFeature {
   icon: string;
   text: string;
   desc: string;
 }
 
-export interface Project {
+export interface Project extends LocalizedRecord {
+  folderKey?: string;
+  screenshots?: string[];
+  content?: unknown;
+  contentType?: "blocks" | "lexical" | "markdown" | "html";
+  longDescription?: string;
   id?: string;
   _id?: string;
   title: string;
@@ -15,9 +58,11 @@ export interface Project {
   logo: string;
   stack: string[];
   gitRepo: string;
+  github?: string;
   repo?: string;
   liveLink: string;
   demo?: string;
+  link?: string;
   categories: string[];
   category?: string;
   tag: string;
@@ -43,7 +88,7 @@ export interface BlogContentBlock {
   caption?: string;
 }
 
-export interface Blog {
+export interface Blog extends LocalizedRecord {
   id?: string;
   _id?: string;
   title: string;
@@ -75,7 +120,7 @@ export interface CaseStudyResult {
   description?: string;
 }
 
-export interface CaseStudy {
+export interface CaseStudy extends LocalizedRecord {
   id?: string;
   _id?: string;
   title: string;

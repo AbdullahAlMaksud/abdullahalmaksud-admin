@@ -1,16 +1,20 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { BrandLogo } from "@/components/ui/brand-logo"
-import { NavMain, type NavGroup } from "@/components/dashboard-01/components/nav-main"
-import { NavUser } from "@/components/dashboard-01/components/nav-user"
+import * as React from "react";
+import { useTranslation } from "react-i18next";
+import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import {
+  NavMain,
+  type NavGroup,
+} from "@/components/dashboard-01/components/nav-main";
+import { NavUser } from "@/components/dashboard-01/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -107,15 +111,27 @@ const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
-]
+];
 
 const DEFAULT_USER = {
   name: "Abdullah Al Maksud",
   email: "contact@abdullahalmaksud.com",
   avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Abdullah",
-}
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { t } = useTranslation();
+  const groups = NAV_GROUPS.map((group) =>
+    group.label === "Setup"
+      ? {
+          ...group,
+          items: [
+            { title: t("cv.title"), url: "/dashboard/cv", icon: "cv" as const },
+            ...group.items,
+          ],
+        }
+      : group,
+  );
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader className="px-3.5 pt-4 pb-2">
@@ -129,12 +145,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent className="no-scrollbar px-1.5 py-2 gap-0.5">
-        <NavMain groups={NAV_GROUPS} />
+        <NavMain groups={groups} />
       </SidebarContent>
 
       <SidebarFooter className="px-2 pb-3 pt-1">
         <NavUser user={DEFAULT_USER} />
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }
