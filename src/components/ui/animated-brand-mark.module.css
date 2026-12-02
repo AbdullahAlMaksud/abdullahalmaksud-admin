@@ -1,0 +1,72 @@
+.logo {
+  --brand-ink: #1a1a1a;
+  --brand-light: #ccc;
+  --brand-mid: #999;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ghost {
+  opacity: 0.065;
+}
+.draw {
+  fill-opacity: 0;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-and-fill 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+@keyframes draw-and-fill {
+  0% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0.3;
+    fill-opacity: 0;
+  }
+  12% {
+    stroke-opacity: 1;
+    fill-opacity: 0;
+  }
+  42% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+    fill-opacity: 0;
+  }
+  59%,
+  79% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill-opacity: 1;
+  }
+  96%,
+  100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill-opacity: 0;
+  }
+}
+:global(.dark) .logo {
+  --brand-ink: #e5e5e5;
+  --brand-light: #333;
+  --brand-mid: #777;
+}
+.logo[data-animated="false"] .draw {
+  animation: none;
+  stroke-opacity: 0;
+  stroke-dashoffset: 0;
+  fill-opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw {
+    animation: none;
+    stroke-opacity: 0;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+  .ghost {
+    opacity: 0;
+  }
+}
