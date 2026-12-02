@@ -1,6 +1,7 @@
 "use client"
 
 import { useTranslation } from "react-i18next"
+import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
 import React, { useEffect, useState } from "react"
 import { Blog } from "@/lib/api/types"
 import { resolveAssetUrl } from "@/lib/asset-url"
@@ -118,6 +119,7 @@ export function BlogsTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
+              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
               <TableHead>Article</TableHead>
               <TableHead className="hidden lg:table-cell w-32">Category</TableHead>
               <TableHead className="hidden xl:table-cell w-44">Tags</TableHead>
@@ -130,14 +132,14 @@ export function BlogsTable({
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={6} className="h-16 text-center text-muted-foreground animate-pulse">
+                  <TableCell colSpan={7} className="h-16 text-center text-muted-foreground animate-pulse">
                     Loading articles data...
                   </TableCell>
                 </TableRow>
               ))
             ) : filteredBlogs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-36 text-center">
+                <TableCell colSpan={7} className="h-36 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                     <IconArticle className="size-8 opacity-40" />
                     <p className="text-sm font-medium">No blog posts found</p>
@@ -152,6 +154,7 @@ export function BlogsTable({
             ) : (
               filteredBlogs.map((blog) => (
                 <TableRow key={blog.id} className="hover:bg-muted/30 transition-colors">
+                  <TableCell><FeaturedToggles kind="blogs" record={blog} onUpdated={onUpdateSuccess} /></TableCell>
                   {/* Article Title & Cover */}
                   <TableCell>
                     <div className="flex items-center gap-3 min-w-0">

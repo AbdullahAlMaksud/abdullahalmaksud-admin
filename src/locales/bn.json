@@ -626,5 +626,29 @@
     "publicSelect": "এই CV পাবলিক করুন",
     "publicSaved": "পাবলিক Resume আপডেট হয়েছে",
     "publicRemoved": "পাবলিক Resume সরানো হয়েছে"
+  },
+  "featured": {
+    "column": "ফিচার্ড",
+    "settings": "হোমপেজের ফিচার্ড সীমা",
+    "hint": "তালিকা থেকে পোস্ট বাছাই করুন। সীমা কমানোর আগে বাড়তি পোস্ট unfeature করুন। ০ দিলে সেকশন লুকানো থাকবে।",
+    "projects": "প্রজেক্ট",
+    "case-studies": "কেস স্টাডি",
+    "blogs": "ব্লগ",
+    "bnCode": "BN",
+    "enCode": "EN",
+    "toggle": "{{language}} ফিচার করুন: {{title}}",
+    "feature": "এই ভাষায় ফিচার করুন",
+    "unfeature": "এই ভাষার ফিচার সরান",
+    "draftRequired": "আগে এই ভাষায় খসড়া সেভ করুন।",
+    "added": "ফিচার্ড নির্বাচন আপডেট হয়েছে।",
+    "removed": "ফিচার্ড থেকে সরানো হয়েছে।",
+    "limitError": "সর্বোচ্চ {{limit}}টি ফিচার্ড পোস্ট রাখা যাবে। আগে একটি পোস্ট unfeature করুন।",
+    "error": "ফিচার্ড সেটিংস আপডেট করা যায়নি।",
+    "loadError": "ফিচার্ড সেটিংস লোড করা যায়নি।",
+    "reduceFirst": "{{language}} · {{kind}}: {{count}}টি বাছাই করা আছে। সীমা {{limit}} করতে আগে বাড়তি পোস্ট unfeature করুন।",
+    "changed": "নির্বাচন বা সেটিংস বদলেছে। আবার লোড করে চেষ্টা করুন।",
+    "settingsSaved": "ফিচার্ড সীমা সেভ হয়েছে।",
+    "limitLabel": "{{language}} {{kind}} ফিচার্ড সীমা",
+    "selected": "{{count}}টি বাছাই করা"
   }
 }

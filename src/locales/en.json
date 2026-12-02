@@ -626,5 +626,29 @@
     "publicSelect": "Use this CV publicly",
     "publicSaved": "Public Resume updated",
     "publicRemoved": "Public Resume removed"
+  },
+  "featured": {
+    "column": "Featured",
+    "settings": "Homepage featured limits",
+    "hint": "Choose posts from each list. Unfeature extra posts before lowering a limit. Set 0 to hide a section.",
+    "projects": "Projects",
+    "case-studies": "Case studies",
+    "blogs": "Blogs",
+    "bnCode": "BN",
+    "enCode": "EN",
+    "toggle": "Feature {{language}}: {{title}}",
+    "feature": "Feature this language",
+    "unfeature": "Unfeature this language",
+    "draftRequired": "Save a draft in this language first.",
+    "added": "Featured selection updated.",
+    "removed": "Removed from featured.",
+    "limitError": "Limit: {{limit}} featured posts. Unfeature an existing post first.",
+    "error": "Could not update featured settings.",
+    "loadError": "Could not load featured settings.",
+    "reduceFirst": "{{language}} · {{kind}}: {{count}} posts are selected. Unfeature posts before reducing the limit to {{limit}}.",
+    "changed": "Selection or settings changed. Reload and try again.",
+    "settingsSaved": "Featured limits saved.",
+    "limitLabel": "{{language}} {{kind}} featured limit",
+    "selected": "{{count}} selected"
   }
 }

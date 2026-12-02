@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ImageUpload } from "@/components/ui/image-upload"
+import { FeaturedSettings } from "@/components/modules/settings/featured-settings"
 import { SiteLocalizationEditor } from "@/components/modules/settings/site-localization-editor"
 import { PageSubHeader } from "@/components/dashboard-01/components/sticky-action-bar"
 import { getAboutData, updateAboutData } from "@/lib/api/site"
@@ -56,11 +57,11 @@ function SettingsPageContent() {
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
   const [activeTab, setActiveTab] = useState(() =>
-    tabParam && ["site", "about", "profile", "cache"].includes(tabParam) ? tabParam : "profile",
+    tabParam && ["site", "about", "profile", "featured", "cache"].includes(tabParam) ? tabParam : "profile",
   )
 
   useEffect(() => {
-    if (tabParam && ["site", "about", "profile", "cache"].includes(tabParam)) {
+    if (tabParam && ["site", "about", "profile", "featured", "cache"].includes(tabParam)) {
       setActiveTab(tabParam)
     }
   }, [tabParam])
@@ -252,7 +253,7 @@ function SettingsPageContent() {
 
       <div className="flex w-full min-w-0 flex-1 flex-col gap-6 p-4 lg:p-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
-            <TabsList className="grid w-full max-w-[620px] grid-cols-2 sm:grid-cols-4 h-auto sm:h-9 gap-1 sm:gap-0">
+            <TabsList className="grid w-full max-w-[620px] grid-cols-2 sm:grid-cols-5 h-auto sm:h-9 gap-1 sm:gap-0">
               <TabsTrigger value="site" className="flex items-center gap-1.5 text-xs">
                 <IconLanguage className="size-3.5" />
                 <span>{t("settings.webSiteTab") || "Web & Localization"}</span>
@@ -265,12 +266,14 @@ function SettingsPageContent() {
                 <IconUser className="size-3.5" />
                 <span>{t("settings.profileTab") || "Profile"}</span>
               </TabsTrigger>
+              <TabsTrigger value="featured" className="text-xs">{t("featured.column")}</TabsTrigger>
               <TabsTrigger value="cache" className="flex items-center gap-1.5 text-xs">
                 <IconServer className="size-3.5" />
                 <span>Cache & API</span>
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="featured" className="mt-4"><FeaturedSettings /></TabsContent>
             {/* Web Portal Site Config & Editable EN/BN JSON */}
             <TabsContent value="site" className="mt-4">
               <SiteLocalizationEditor />

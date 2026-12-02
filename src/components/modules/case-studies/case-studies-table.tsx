@@ -1,9 +1,9 @@
 "use client"
 
+import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CaseStudy } from "@/lib/api/types"
-import { updateCaseStudy } from "@/lib/api/case-studies"
 import {
   Table,
   TableBody,
@@ -26,11 +26,9 @@ import {
   IconSearch,
   IconPencil,
   IconTrash,
-  IconStar,
   IconBuildingArch,
   IconPlus,
 } from "@tabler/icons-react"
-import { toast } from "sonner"
 
 interface CaseStudiesTableProps {
   caseStudies: CaseStudy[]
@@ -79,24 +77,6 @@ export function CaseStudiesTable({
     return matchesSearch && matchesStatus
   })
 
-  const handleToggleFeatured = async (item: CaseStudy) => {
-    const targetId = item.id || item._id
-    if (!targetId) return
-
-    try {
-      const res = await updateCaseStudy(targetId, {
-        featured: !item.featured,
-      })
-      toast.success(
-        !item.featured ? "Case study featured" : "Featured status removed"
-      )
-      if (res.data) onUpdateSuccess(res.data)
-    } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : "Failed to update featured status"
-      toast.error(errMsg)
-    }
-  }
-
   const handleTogglePublished = (item: CaseStudy) => onEdit(item)
 
   return (
@@ -139,7 +119,7 @@ export function CaseStudiesTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="w-10"></TableHead>
+              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
               <TableHead>{t("caseStudies.tableTitle")}</TableHead>
               <TableHead className="hidden lg:table-cell w-36">{t("caseStudies.tableCategory")}</TableHead>
               <TableHead className="hidden xl:table-cell w-36">{t("caseStudies.tableIndustry")}</TableHead>
@@ -177,17 +157,7 @@ export function CaseStudiesTable({
                   <TableRow key={itemId} className="hover:bg-muted/30">
                     {/* Featured star toggle */}
                     <TableCell className="pl-3 pr-0">
-                      <button
-                        onClick={() => handleToggleFeatured(item)}
-                        title={item.featured ? "Featured" : "Click to feature"}
-                        className={`p-1 rounded-sm transition-colors ${
-                          item.featured
-                            ? "text-amber-500 hover:text-amber-600"
-                            : "text-muted-foreground/30 hover:text-muted-foreground"
-                        }`}
-                      >
-                        <IconStar className="size-4 fill-current" />
-                      </button>
+                      <FeaturedToggles kind="case-studies" record={item} onUpdated={onUpdateSuccess} />
                     </TableCell>
 
                     {/* Title & Slug */}

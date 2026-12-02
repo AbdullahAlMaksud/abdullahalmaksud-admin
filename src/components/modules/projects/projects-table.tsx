@@ -1,8 +1,8 @@
 "use client"
 
+import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
 import React, { useEffect, useState } from "react"
 import { Project } from "@/lib/api/types"
-import { updateProject } from "@/lib/api/projects"
 import { resolveAssetUrl } from "@/lib/asset-url"
 import {
   Table,
@@ -26,13 +26,11 @@ import {
   IconSearch,
   IconPencil,
   IconTrash,
-  IconStar,
   IconExternalLink,
   IconBrandGithub,
   IconBriefcase,
   IconPlus,
 } from "@tabler/icons-react"
-import { toast } from "sonner"
 
 interface ProjectsTableProps {
   projects: Project[]
@@ -75,24 +73,6 @@ export function ProjectsTable({
 
     return matchesSearch && matchesStatus
   })
-
-  const handleToggleFeatured = async (project: Project) => {
-    const targetId = project.id || project._id
-    if (!targetId) return
-
-    try {
-      const res = await updateProject(targetId, {
-        isFeatured: !project.isFeatured,
-      })
-      toast.success(
-        `Project ${!project.isFeatured ? "featured" : "unfeatured"} successfully!`
-      )
-      if (res.data) onUpdateSuccess(res.data)
-    } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : "Failed to update featured status"
-      toast.error(errMsg)
-    }
-  }
 
   const getStatusBadge = (status: Project["status"]) => {
     switch (status) {
@@ -166,7 +146,7 @@ export function ProjectsTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="w-10"></TableHead>
+              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
               <TableHead>Project</TableHead>
               <TableHead className="hidden lg:table-cell w-48">Stack</TableHead>
               <TableHead className="w-28">Status</TableHead>
@@ -202,18 +182,7 @@ export function ProjectsTable({
                 <TableRow key={project.id} className="hover:bg-muted/30 transition-colors">
                   {/* Featured star toggle */}
                   <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFeatured(project)}
-                      className={`p-1 rounded-md transition-colors ${
-                        project.isFeatured
-                          ? "text-amber-400 hover:text-amber-300"
-                          : "text-muted-foreground/40 hover:text-amber-400"
-                      }`}
-                      title={project.isFeatured ? "Featured" : "Mark as featured"}
-                    >
-                      <IconStar className={`size-4 ${project.isFeatured ? "fill-amber-400" : ""}`} />
-                    </button>
+                    <FeaturedToggles kind="projects" record={project} onUpdated={onUpdateSuccess} />
                   </TableCell>
 
                   {/* Title & info */}

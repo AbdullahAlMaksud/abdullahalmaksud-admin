@@ -1,5 +1,6 @@
 export type ContentLocale = "bn" | "en";
 export interface LocalizedRecord {
+  featuredLocales?: Record<ContentLocale, boolean>;
   id?: string;
   _id?: string;
   title?: string;
