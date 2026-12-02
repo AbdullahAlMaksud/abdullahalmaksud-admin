@@ -165,7 +165,12 @@ function CaseStudyEditorFormBase({
     setBlocks(newBlocks);
     if (serialized.wordCount > 0) {
       const minutes = Math.max(1, Math.ceil(serialized.wordCount / 200));
-      setReadingTime(`${minutes} min read`);
+      setReadingTime(
+        t("caseStudies.readingTimeValue", {
+          lng: contentLocale,
+          minutes: new Intl.NumberFormat(contentLocale).format(minutes),
+        }),
+      );
     }
   };
 

@@ -15,6 +15,8 @@ import { MarkdownSource } from "./markdown-source";
 
 type SerializedMarkdownNode = SerializedLexicalNode & { source: string };
 
+export const FlowchartPreviewContext = React.createContext(true);
+
 function MarkdownBlock({
   source,
   nodeKey,
@@ -24,6 +26,7 @@ function MarkdownBlock({
 }) {
   const [editor] = useLexicalComposerContext();
   const { t } = useTranslation();
+  const showPreview = React.useContext(FlowchartPreviewContext);
   return (
     <section contentEditable={false} className="my-4 space-y-3 border p-4">
       <div className="flex items-center justify-between gap-3">
@@ -38,6 +41,7 @@ function MarkdownBlock({
       </div>
       <MarkdownSource
         flowchartOnly
+        showPreview={showPreview}
         value={source}
         id={`markdown-${nodeKey}`}
         onChange={(value) =>

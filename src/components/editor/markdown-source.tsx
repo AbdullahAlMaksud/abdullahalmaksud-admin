@@ -33,11 +33,13 @@ export function blocksToMarkdown(content: unknown): string {
           "| " +
           cells.map((cell) => cell.replace(/\|/g, "\\|")).join(" | ") +
           " |";
-        return [
-          row(data.headers || []),
-          row((data.headers || []).map(() => "---")),
-          ...(data.rows || []).map(row),
-        ].join("\n") + (data.caption ? `\n\n*${data.caption}*` : "");
+        return (
+          [
+            row(data.headers || []),
+            row((data.headers || []).map(() => "---")),
+            ...(data.rows || []).map(row),
+          ].join("\n") + (data.caption ? `\n\n*${data.caption}*` : "")
+        );
       }
       if (block.type === "image")
         return `![${data.alt || ""}](${data.url || data.src || ""})${data.caption ? `\n\n*${data.caption}*` : ""}`;
@@ -52,11 +54,13 @@ export function MarkdownSource({
   onChange,
   id = "markdown-source",
   flowchartOnly = false,
+  showPreview = true,
 }: {
   value: string;
   onChange: (value: string) => void;
   id?: string;
   flowchartOnly?: boolean;
+  showPreview?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -92,14 +96,16 @@ export function MarkdownSource({
         spellCheck={false}
         className="min-h-[180px] w-full resize-y rounded-none border bg-background p-4 font-mono text-sm leading-relaxed"
       />
-      <details open>
-        <summary className="cursor-pointer text-xs font-semibold">
-          {t("documentation.preview")}
-        </summary>
-        <div className="mt-3">
-          <MarkdownPreview source={value} />
-        </div>
-      </details>
+      {showPreview && (
+        <details open>
+          <summary className="cursor-pointer text-xs font-semibold">
+            {t("documentation.preview")}
+          </summary>
+          <div className="mt-3">
+            <MarkdownPreview source={value} />
+          </div>
+        </details>
+      )}
     </div>
   );
 }

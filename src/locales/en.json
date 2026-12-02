@@ -240,6 +240,7 @@
     "invalidJsonError": "Fix JSON syntax errors before switching mode."
   },
   "caseStudies": {
+    "readingTimeValue": "{{minutes}} min read",
     "title": "Architecture Case Studies",
     "subtitle": "Document enterprise refactorings, system architecture designs, and scaling benchmarks.",
     "addNew": "New Case Study",
