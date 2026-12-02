@@ -604,6 +604,16 @@
     "section_projects": "প্রজেক্ট",
     "section_publications": "প্রকাশনা",
     "section_languages": "ভাষা",
-    "section_custom": "নিজস্ব অংশ"
+    "section_custom": "নিজস্ব অংশ",
+    "publicResume": "পাবলিক Resume",
+    "publicNone": "নির্বাচিত নেই",
+    "publicHint": "ওয়েবসাইটের Resume বাটনের জন্য এই সংস্করণ প্রকাশ করুন।",
+    "publicUpdateHint": "পাবলিক PDF আপডেট না করা পর্যন্ত নতুন পরিবর্তন private থাকবে।",
+    "publicView": "PDF দেখুন",
+    "publicRemove": "পাবলিক CV সরান",
+    "publicUpdate": "পাবলিক PDF আপডেট",
+    "publicSelect": "এই CV পাবলিক করুন",
+    "publicSaved": "পাবলিক Resume আপডেট হয়েছে",
+    "publicRemoved": "পাবলিক Resume সরানো হয়েছে"
   }
 }

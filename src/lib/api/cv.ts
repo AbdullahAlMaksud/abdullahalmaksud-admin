@@ -85,6 +85,35 @@ export const archiveCv = (record: CvRecord) =>
     { expectedRevision: record.revision },
   );
 
+export interface ResumeSelection {
+  version: number;
+  active: boolean;
+  cvId: string | null;
+  cvRevision?: number;
+  cvName?: string;
+  publishedAt?: string;
+}
+export const getResumeSelection = () =>
+  apiClient.get<{ data: ResumeSelection }>("/api/v1/cvs/publication");
+export const publishCvResume = (
+  record: CvRecord,
+  pdf: Blob,
+  version: number,
+) => {
+  const body = new FormData();
+  body.append("pdf", pdf, "resume.pdf");
+  body.append("expectedRevision", String(record.revision));
+  body.append("expectedVersion", String(version));
+  return apiClient.post<{ data: ResumeSelection }>(
+    `/api/v1/cvs/${record.id}/publication`,
+    body,
+  );
+};
+export const removeCvResume = (version: number) =>
+  apiClient.delete<{ data: ResumeSelection }>("/api/v1/cvs/publication", {
+    body: JSON.stringify({ expectedVersion: version }),
+  });
+
 export const cvSectionTypes: CvSectionType[] = [
   "summary",
   "experience",

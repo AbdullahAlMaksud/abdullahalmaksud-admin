@@ -604,6 +604,16 @@
     "section_projects": "Projects",
     "section_publications": "Publications",
     "section_languages": "Languages",
-    "section_custom": "Custom section"
+    "section_custom": "Custom section",
+    "publicResume": "Public Resume",
+    "publicNone": "Not selected",
+    "publicHint": "Publish this version for the website Resume button.",
+    "publicUpdateHint": "Saved changes are private until you update the public PDF.",
+    "publicView": "View PDF",
+    "publicRemove": "Remove public CV",
+    "publicUpdate": "Update public PDF",
+    "publicSelect": "Use this CV publicly",
+    "publicSaved": "Public Resume updated",
+    "publicRemoved": "Public Resume removed"
   }
 }

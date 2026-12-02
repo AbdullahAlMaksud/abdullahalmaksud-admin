@@ -55,6 +55,10 @@ import {
   cvSectionTypes,
   duplicateCv,
   getCvs,
+  getResumeSelection,
+  publishCvResume,
+  removeCvResume,
+  type ResumeSelection,
   newCv,
   newCvEntry,
   newCvSection,
@@ -167,6 +171,11 @@ export function CvStudio() {
   const { t } = useTranslation();
   const [versions, setVersions] = useState<CvRecord[]>([]);
   const [record, setRecord] = useState<CvRecord | null>(null);
+  const [publication, setPublication] = useState<ResumeSelection>({
+    version: 0,
+    active: false,
+    cvId: null,
+  });
   const [draft, setDraft] = useState<CvDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -252,9 +261,13 @@ export function CvStudio() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await getCvs(true);
+      const [response, publicResume] = await Promise.all([
+        getCvs(true),
+        getResumeSelection(),
+      ]);
       if (!alive.current) return;
       setVersions(response.data);
+      setPublication(publicResume.data);
       const first = response.data.find((item) => !item.archived);
       setRecord(first || null);
       setDraft(first ? documentOf(first) : newCv());
@@ -369,6 +382,7 @@ export function CvStudio() {
       applyRecord(response.data);
       updateList(response.data);
       if (response.data.archived) setShowArchived(true);
+      setPublication((await getResumeSelection()).data);
       await syncSaved(response.data);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("cv.saveError"));
@@ -413,6 +427,46 @@ export function CvStudio() {
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("cv.loadError"));
+    }
+  };
+
+  const publishPublic = async () => {
+    if (!draft || record?.archived) return;
+    setPdfBusy(true);
+    try {
+      const saved = dirty || !record ? await persist() : record;
+      const { generateCvPdf } = await import("./generate-cv-pdf");
+      const pdf = await generateCvPdf(documentOf(saved));
+      const response = await publishCvResume(saved, pdf, publication.version);
+      if (alive.current) {
+        setPublication(response.data);
+        toast.success(t("cv.publicSaved"));
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("cv.pdfError"));
+      try {
+        setPublication((await getResumeSelection()).data);
+      } catch {
+        /* Keep current selection until reloaded. */
+      }
+    } finally {
+      if (alive.current) setPdfBusy(false);
+    }
+  };
+  const removePublic = async () => {
+    setPdfBusy(true);
+    try {
+      setPublication((await removeCvResume(publication.version)).data);
+      toast.success(t("cv.publicRemoved"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("cv.saveError"));
+      try {
+        setPublication((await getResumeSelection()).data);
+      } catch {
+        /* Keep current selection until reloaded. */
+      }
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -534,6 +588,54 @@ export function CvStudio() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 text-xs lg:px-6">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">
+            {t("cv.publicResume")}:{" "}
+            {publication.active ? publication.cvName : t("cv.publicNone")}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {publication.active &&
+            publication.cvId === record?.id &&
+            publication.cvRevision !== record?.revision
+              ? t("cv.publicUpdateHint")
+              : t("cv.publicHint")}
+          </p>
+        </div>
+        {publication.active && (
+          <>
+            <Button size="sm" variant="ghost" asChild>
+              <a
+                href="https://abdullahalmaksud.com/resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("cv.publicView")}
+              </a>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => void removePublic()}
+            >
+              {t("cv.publicRemove")}
+            </Button>
+          </>
+        )}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy || !!record?.archived}
+          onClick={() => void publishPublic()}
+        >
+          {t(
+            publication.active && publication.cvId === record?.id
+              ? "cv.publicUpdate"
+              : "cv.publicSelect",
+          )}
+        </Button>
       </div>
       {error && (
         <p role="alert" className="border-b px-6 py-3 text-sm text-destructive">
