@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api/client";
 import type { LocalizedRecord } from "@/lib/api/types";
+import { LanguageSwitch } from "./language-switch";
 
 type FeatureRecord = LocalizedRecord & {
   featured?: boolean;
@@ -78,12 +79,10 @@ export function FeaturedToggles<T extends FeatureRecord>({
         const unavailable =
           record.localization && !record.localization[locale]?.hasDraft;
         return (
-          <button
+          <LanguageSwitch
             key={locale}
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-label={t("featured.toggle", {
+            checked={checked}
+            label={t("featured.toggle", {
               language: t(`contentWorkflow.${locale}`),
               title: record.title,
             })}
@@ -93,21 +92,10 @@ export function FeaturedToggles<T extends FeatureRecord>({
                 : t(checked ? "featured.unfeature" : "featured.feature")
             }
             disabled={busy || !!unavailable}
-            onClick={() => void toggle(locale, !checked)}
-            className="inline-flex w-fit items-center gap-2 text-[10px] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            <span className="w-5 font-medium">
-              {t(`featured.${locale}Code`)}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`relative h-4 w-7 rounded-full border transition-colors ${checked ? "border-foreground bg-foreground" : "border-border bg-muted"}`}
-            >
-              <span
-                className={`absolute top-0.5 size-2.5 rounded-full transition-transform ${checked ? "translate-x-3.5 bg-background" : "translate-x-0.5 bg-muted-foreground"}`}
-              />
-            </span>
-          </button>
+            onChange={() => void toggle(locale, !checked)}
+            code={t(`featured.${locale}Code`)}
+            stateLabel={t(checked ? "featured.on" : "featured.off")}
+          />
         );
       })}
     </div>

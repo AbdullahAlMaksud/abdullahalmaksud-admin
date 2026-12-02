@@ -649,6 +649,22 @@
     "changed": "নির্বাচন বা সেটিংস বদলেছে। আবার লোড করে চেষ্টা করুন।",
     "settingsSaved": "ফিচার্ড সীমা সেভ হয়েছে।",
     "limitLabel": "{{language}} {{kind}} ফিচার্ড সীমা",
-    "selected": "{{count}}টি বাছাই করা"
+    "selected": "{{count}}টি বাছাই করা",
+    "on": "চালু",
+    "off": "বন্ধ"
+  },
+  "listPublication": {
+    "column": "প্রকাশ",
+    "label": "প্রকাশের অবস্থা · {{language}}: {{title}}",
+    "savedDraft": "এই ভাষায় সেভ করা লেখা প্রকাশ বা প্রকাশ বন্ধ করুন।",
+    "reviewFirst": "অনুবাদটি প্রকাশের আগে editor-এ আপডেট করা মূল লেখা রিভিউ করুন।"
+  },
+  "homepageSections": {
+    "edit": "হোমপেজ সেকশন এডিট",
+    "contentSections": "হোমপেজের কনটেন্ট সেকশন",
+    "caseStudyTitle": "কেস স্টাডি সেকশনের শিরোনাম",
+    "manage": "কেস স্টাডির কার্ড এডিট",
+    "featured": "ফিচার্ড কার্ড নির্বাচন",
+    "help": "এখানে শিরোনাম বদলান। কার্ডগুলো Case Study Management থেকে এডিট করুন।"
   }
 }

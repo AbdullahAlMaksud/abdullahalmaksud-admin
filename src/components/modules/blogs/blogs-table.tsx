@@ -2,6 +2,7 @@
 
 import { useTranslation } from "react-i18next"
 import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
+import { PublicationControls } from "@/components/editor/publication-controls"
 import React, { useEffect, useState } from "react"
 import { Blog } from "@/lib/api/types"
 import { resolveAssetUrl } from "@/lib/asset-url"
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -30,7 +30,6 @@ import {
   IconArticle,
   IconPlus,
 } from "@tabler/icons-react"
-import { toast } from "sonner"
 
 interface BlogsTableProps {
   blogs: Blog[]
@@ -78,7 +77,6 @@ export function BlogsTable({
     return matchesSearch && matchesStatus
   })
 
-  const handleTogglePublish = (blog: Blog) => onEdit(blog)
 
   return (
     <div className="space-y-4 min-w-0 w-full">
@@ -119,11 +117,11 @@ export function BlogsTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
+              <TableHead className="w-36"><FeaturedColumnHeader /></TableHead>
               <TableHead>Article</TableHead>
               <TableHead className="hidden lg:table-cell w-32">Category</TableHead>
               <TableHead className="hidden xl:table-cell w-44">Tags</TableHead>
-              <TableHead className="w-28">Status</TableHead>
+              <TableHead className="w-44">{t("listPublication.column")}</TableHead>
               <TableHead className="hidden lg:table-cell w-28">Date</TableHead>
               <TableHead className="w-20 text-right">Actions</TableHead>
             </TableRow>
@@ -210,22 +208,7 @@ export function BlogsTable({
 
                   {/* Status Toggle */}
                   <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePublish(blog)}
-                      className="cursor-pointer"
-                      title={t("contentWorkflow.reviewPublication")}
-                    >
-                      {blog.isPublished ? (
-                        <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/25">
-                          ● Published
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30 hover:bg-amber-500/20">
-                          Draft
-                        </Badge>
-                      )}
-                    </button>
+                    <PublicationControls kind="blogs" record={blog} onUpdated={onUpdateSuccess} />
                   </TableCell>
 
                   {/* Date */}

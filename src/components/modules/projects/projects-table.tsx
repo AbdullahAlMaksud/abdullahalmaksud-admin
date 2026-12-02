@@ -1,6 +1,8 @@
 "use client"
 
 import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
+import { PublicationControls } from "@/components/editor/publication-controls"
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react"
 import { Project } from "@/lib/api/types"
 import { resolveAssetUrl } from "@/lib/asset-url"
@@ -53,6 +55,7 @@ export function ProjectsTable({
   onAdd,
   onUpdateSuccess,
 }: ProjectsTableProps) {
+  const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter)
 
@@ -146,10 +149,11 @@ export function ProjectsTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
+              <TableHead className="w-36"><FeaturedColumnHeader /></TableHead>
               <TableHead>Project</TableHead>
               <TableHead className="hidden lg:table-cell w-48">Stack</TableHead>
               <TableHead className="w-28">Status</TableHead>
+              <TableHead className="w-44">{t("listPublication.column")}</TableHead>
               <TableHead className="hidden xl:table-cell w-24">Links</TableHead>
               <TableHead className="w-20 text-right">Actions</TableHead>
             </TableRow>
@@ -158,14 +162,14 @@ export function ProjectsTable({
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={6} className="h-16 text-center text-muted-foreground animate-pulse">
+                  <TableCell colSpan={7} className="h-16 text-center text-muted-foreground animate-pulse">
                     Loading projects data...
                   </TableCell>
                 </TableRow>
               ))
             ) : filteredProjects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-36 text-center">
+                <TableCell colSpan={7} className="h-36 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                     <IconBriefcase className="size-8 opacity-40" />
                     <p className="text-sm font-medium">No projects found</p>
@@ -240,6 +244,8 @@ export function ProjectsTable({
 
                   {/* Status */}
                   <TableCell>{getStatusBadge(project.status)}</TableCell>
+
+                  <TableCell><PublicationControls kind="projects" record={project} onUpdated={onUpdateSuccess} /></TableCell>
 
                   {/* Links */}
                   <TableCell className="hidden xl:table-cell">

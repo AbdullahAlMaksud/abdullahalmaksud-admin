@@ -649,6 +649,22 @@
     "changed": "Selection or settings changed. Reload and try again.",
     "settingsSaved": "Featured limits saved.",
     "limitLabel": "{{language}} {{kind}} featured limit",
-    "selected": "{{count}} selected"
+    "selected": "{{count}} selected",
+    "on": "On",
+    "off": "Off"
+  },
+  "listPublication": {
+    "column": "Publication",
+    "label": "Publication status · {{language}}: {{title}}",
+    "savedDraft": "Publish or unpublish the saved content in this language.",
+    "reviewFirst": "Open the editor and review the updated source before publishing this translation."
+  },
+  "homepageSections": {
+    "edit": "Edit homepage section",
+    "contentSections": "Homepage content sections",
+    "caseStudyTitle": "Case study section title",
+    "manage": "Edit case study cards",
+    "featured": "Choose featured cards",
+    "help": "Edit the heading here. Manage the cards from Case Study Management."
   }
 }

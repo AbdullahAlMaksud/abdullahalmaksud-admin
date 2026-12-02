@@ -1,8 +1,10 @@
 "use client"
 
 import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
+import { PublicationControls } from "@/components/editor/publication-controls"
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import Link from "next/link"
 import { CaseStudy } from "@/lib/api/types"
 import {
   Table,
@@ -77,7 +79,6 @@ export function CaseStudiesTable({
     return matchesSearch && matchesStatus
   })
 
-  const handleTogglePublished = (item: CaseStudy) => onEdit(item)
 
   return (
     <div className="space-y-4 min-w-0 w-full">
@@ -106,6 +107,7 @@ export function CaseStudiesTable({
           </Select>
         </div>
 
+        <Button variant="outline" size="sm" asChild className="h-9 text-xs"><Link href="/dashboard/settings?tab=site#home-content-sections">{t("homepageSections.edit")}</Link></Button>
         {showAddButton && (
           <Button onClick={onAdd} size="sm" className="h-9 text-xs gap-1.5 w-full sm:w-auto shrink-0 font-medium">
             <IconPlus className="size-4" />
@@ -119,12 +121,12 @@ export function CaseStudiesTable({
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="w-24"><FeaturedColumnHeader /></TableHead>
+              <TableHead className="w-36"><FeaturedColumnHeader /></TableHead>
               <TableHead>{t("caseStudies.tableTitle")}</TableHead>
               <TableHead className="hidden lg:table-cell w-36">{t("caseStudies.tableCategory")}</TableHead>
               <TableHead className="hidden xl:table-cell w-36">{t("caseStudies.tableIndustry")}</TableHead>
               <TableHead className="hidden lg:table-cell w-32">{t("caseStudies.tableClient")}</TableHead>
-              <TableHead className="w-28">{t("caseStudies.tableStatus")}</TableHead>
+              <TableHead className="w-44">{t("listPublication.column")}</TableHead>
               <TableHead className="w-20 text-right">{t("caseStudies.tableActions")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -191,21 +193,7 @@ export function CaseStudiesTable({
 
                     {/* Status Badge */}
                     <TableCell>
-                      <button
-                        onClick={() => handleTogglePublished(item)}
-                        className="cursor-pointer"
-                        title={t("contentWorkflow.reviewPublication")}
-                      >
-                        {item.isPublished ? (
-                          <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
-                            ● {t("caseStudies.publishedBadge")}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="text-muted-foreground">
-                            {t("caseStudies.draftBadge")}
-                          </Badge>
-                        )}
-                      </button>
+                      <PublicationControls kind="case-studies" record={item} onUpdated={onUpdateSuccess} />
                     </TableCell>
 
                     {/* Action buttons */}

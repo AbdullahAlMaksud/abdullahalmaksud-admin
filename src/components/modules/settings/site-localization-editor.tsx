@@ -48,6 +48,12 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
 
   const currentData = localesData[activeLocale]
 
+  useEffect(() => {
+    if (!isLoading && window.location.hash === "#home-content-sections") {
+      document.getElementById("home-content-sections")?.scrollIntoView({ block: "start" })
+    }
+  }, [isLoading])
+
   const syncJsonFromData = useCallback((data: SiteLocaleData | null) => {
     if (!data) {
       setRawJsonText("")
@@ -613,10 +619,20 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                   </div>
 
                   {/* Section 4: Home Content Sections */}
-                  <div className="space-y-4 rounded-lg border bg-muted/15 p-4">
+                  <div id="home-content-sections" className="scroll-mt-6 space-y-4 rounded-lg border bg-muted/15 p-4">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                      4. Case Studies, Projects, Books &amp; Blog Sections
+                      {t("homepageSections.contentSections")}
                     </h4>
+                    <div className="space-y-2">
+                      <Label htmlFor={`case-studies-title-${activeLocale}`} className="text-xs">{t("homepageSections.caseStudyTitle")}</Label>
+                      <Input id={`case-studies-title-${activeLocale}`} value={currentData.sections.caseStudiesTitle}
+                        onChange={e => updateSectionField("sections", p => ({ ...p, caseStudiesTitle: e.target.value }))} />
+                      <p className="text-xs text-muted-foreground">{t("homepageSections.help")}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" asChild><Link href="/dashboard/case-studies">{t("homepageSections.manage")}</Link></Button>
+                        <Button size="sm" variant="outline" asChild><Link href="/dashboard/settings?tab=featured">{t("homepageSections.featured")}</Link></Button>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {(
                         [
