@@ -44,6 +44,7 @@ export interface ProjectEditorFormProps {
 export function ProjectEditorForm(props: ProjectEditorFormProps) {
   return (
     <LocalizedContentEditor<Project>
+      key={props.project?.id || props.project?._id || "new"}
       kind="projects"
       initialRecord={props.project}
       Editor={ProjectEditorFormVariant}
@@ -83,6 +84,8 @@ function ProjectEditorFormBase({
   onSuccess,
 }: ProjectEditorFormProps) {
   const { t } = useTranslation();
+  const formScope = React.useId();
+  const fieldId = (name: string) => `${formScope}-${name}`;
   const router = useRouter();
   const isEditing = mode ? mode === "edit" : !!project;
 
@@ -273,7 +276,7 @@ function ProjectEditorFormBase({
     }
   };
 
-  const formId = "project-editor-form";
+  const formId = fieldId("project-editor-form");
 
   const formFields = (
     <form
@@ -285,12 +288,12 @@ function ProjectEditorFormBase({
       <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-3.5">
         {variant === "embedded" && (
           <div className="space-y-1">
-            <Label htmlFor="title" className="text-xs font-semibold">
+            <Label htmlFor={fieldId("title")} className="text-xs font-semibold">
               {t("projects.formProjectTitle")}{" "}
               <span className="text-destructive">*</span>
             </Label>
             <Input
-              id="title"
+              id={fieldId("title")}
               value={title}
               onChange={handleTitleChange}
               placeholder={t("projects.formTitlePlaceholder")}
@@ -300,12 +303,12 @@ function ProjectEditorFormBase({
           </div>
         )}
         <div className="space-y-1">
-          <Label htmlFor="slug" className="text-xs font-semibold">
+          <Label htmlFor={fieldId("slug")} className="text-xs font-semibold">
             {t("projectEditor.slug")}{" "}
             <span className="text-destructive">*</span>
           </Label>
           <Input
-            id="slug"
+            id={fieldId("slug")}
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="e.g. bonton"
@@ -317,11 +320,11 @@ function ProjectEditorFormBase({
 
       {/* Description */}
       <div className="space-y-1">
-        <Label htmlFor="desc" className="text-xs font-semibold">
+        <Label htmlFor={fieldId("desc")} className="text-xs font-semibold">
           {t("projectEditor.summary")}
         </Label>
         <textarea
-          id="desc"
+          id={fieldId("desc")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t("projects.formDescPlaceholder")}
@@ -357,11 +360,11 @@ function ProjectEditorFormBase({
       {/* Stack & Categories */}
       <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-3.5">
         <div className="space-y-1">
-          <Label htmlFor="stack" className="text-xs font-semibold">
+          <Label htmlFor={fieldId("stack")} className="text-xs font-semibold">
             {t("projectEditor.stack")}
           </Label>
           <Input
-            id="stack"
+            id={fieldId("stack")}
             value={stackString}
             onChange={(e) => setStackString(e.target.value)}
             placeholder="React, Next.js"
@@ -369,11 +372,14 @@ function ProjectEditorFormBase({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="categories" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("categories")}
+            className="text-xs font-semibold"
+          >
             {t("projectEditor.categories")}
           </Label>
           <Input
-            id="categories"
+            id={fieldId("categories")}
             value={categoriesString}
             onChange={(e) => setCategoriesString(e.target.value)}
             placeholder="Web, SaaS"
@@ -385,11 +391,14 @@ function ProjectEditorFormBase({
       {/* Links */}
       <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-3.5">
         <div className="space-y-1">
-          <Label htmlFor="liveLink" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("liveLink")}
+            className="text-xs font-semibold"
+          >
             {t("projects.formLiveUrl")}
           </Label>
           <Input
-            id="liveLink"
+            id={fieldId("liveLink")}
             type="url"
             value={liveLink}
             onChange={(e) => setLiveLink(e.target.value)}
@@ -398,11 +407,11 @@ function ProjectEditorFormBase({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="gitRepo" className="text-xs font-semibold">
+          <Label htmlFor={fieldId("gitRepo")} className="text-xs font-semibold">
             {t("projectEditor.github")}
           </Label>
           <Input
-            id="gitRepo"
+            id={fieldId("gitRepo")}
             type="url"
             value={gitRepo}
             onChange={(e) => setGitRepo(e.target.value)}
@@ -440,11 +449,11 @@ function ProjectEditorFormBase({
           </Select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="tag" className="text-xs font-semibold">
+          <Label htmlFor={fieldId("tag")} className="text-xs font-semibold">
             {t("projectEditor.tagline")}
           </Label>
           <Input
-            id="tag"
+            id={fieldId("tag")}
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             placeholder={t("projectEditor.taglinePlaceholder")}
@@ -456,13 +465,13 @@ function ProjectEditorFormBase({
       {/* Featured Toggle */}
       <div className="flex items-center space-x-2 rounded-lg border p-2.5 bg-muted/20">
         <Checkbox
-          id="featured"
+          id={fieldId("featured")}
           checked={isFeatured}
           onCheckedChange={(checked) => setIsFeatured(!!checked)}
         />
         <div className="grid gap-0.5 leading-none">
           <Label
-            htmlFor="featured"
+            htmlFor={fieldId("featured")}
             className="text-xs font-semibold cursor-pointer"
           >
             {t("projectEditor.featured")}

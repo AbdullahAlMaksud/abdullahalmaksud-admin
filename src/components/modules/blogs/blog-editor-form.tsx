@@ -68,6 +68,7 @@ const DEFAULT_CATEGORIES = [
 export function BlogEditorForm(props: BlogEditorFormProps) {
   return (
     <LocalizedContentEditor<Blog>
+      key={props.initialBlog?.id || props.initialBlog?._id || "new"}
       kind="blogs"
       initialRecord={props.initialBlog}
       Editor={BlogEditorFormVariant}
@@ -104,6 +105,8 @@ function BlogEditorFormBase({
   mode = "create",
 }: BlogEditorFormProps) {
   const { t } = useTranslation();
+  const formScope = React.useId();
+  const fieldId = (name: string) => `${formScope}-${name}`;
   const router = useRouter();
   const isEditing = mode === "edit" && !!initialBlog;
 
@@ -374,7 +377,7 @@ function BlogEditorFormBase({
             }
           >
             <textarea
-              id="excerpt"
+              id={fieldId("excerpt")}
               rows={3}
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
@@ -501,13 +504,13 @@ function BlogEditorFormBase({
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label
-                  htmlFor="readingTime"
+                  htmlFor={fieldId("readingTime")}
                   className="text-xs font-medium text-muted-foreground"
                 >
                   Estimated Reading Time
                 </Label>
                 <Input
-                  id="readingTime"
+                  id={fieldId("readingTime")}
                   value={readingTime}
                   onChange={(e) => setReadingTime(e.target.value)}
                   placeholder="e.g. 5 min read"
@@ -518,12 +521,12 @@ function BlogEditorFormBase({
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center space-x-2">
                   <Checkbox
-                    id="featured"
+                    id={fieldId("featured")}
                     checked={featured}
                     onCheckedChange={(checked) => setFeatured(!!checked)}
                   />
                   <Label
-                    htmlFor="featured"
+                    htmlFor={fieldId("featured")}
                     className="text-xs font-medium cursor-pointer"
                   >
                     Feature this article on homepage
@@ -569,13 +572,13 @@ function BlogEditorFormBase({
             <div className="space-y-2.5 text-xs">
               <div className="space-y-1">
                 <Label
-                  htmlFor="metaTitle"
+                  htmlFor={fieldId("metaTitle")}
                   className="text-xs text-muted-foreground"
                 >
                   Meta Title
                 </Label>
                 <Input
-                  id="metaTitle"
+                  id={fieldId("metaTitle")}
                   value={metaTitle}
                   onChange={(e) => setMetaTitle(e.target.value)}
                   placeholder={title || "SEO Title..."}
@@ -585,13 +588,13 @@ function BlogEditorFormBase({
 
               <div className="space-y-1">
                 <Label
-                  htmlFor="metaDesc"
+                  htmlFor={fieldId("metaDesc")}
                   className="text-xs text-muted-foreground"
                 >
                   Meta Description
                 </Label>
                 <textarea
-                  id="metaDesc"
+                  id={fieldId("metaDesc")}
                   rows={2}
                   value={metaDescription}
                   onChange={(e) => setMetaDescription(e.target.value)}

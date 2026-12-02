@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
@@ -44,6 +46,15 @@ type Props<T extends LocalizedRecord> = {
   Editor: ComponentType<ContentEditorProps<T>>;
   editorProps: unknown;
 };
+
+function LanguageEditor<T extends LocalizedRecord>({
+  Editor,
+  ...props
+}: ContentEditorProps<T> & { Editor: ComponentType<ContentEditorProps<T>> }) {
+  return <Editor {...props} />;
+}
+const CachedLanguageEditor = memo(LanguageEditor) as typeof LanguageEditor;
+
 export function LocalizedContentEditor<T extends LocalizedRecord>({
   kind,
   initialRecord,
@@ -62,7 +73,13 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
   const [running, setRunning] = useState(false);
   const [job, setJob] = useState<TranslationJob | null>(null);
   const [source, setSource] = useState<T | null>(null);
-  const [generation, setGeneration] = useState(0);
+  const [cached, setCached] = useState<
+    Partial<Record<ContentLocale, T | null>>
+  >({});
+  const cache = useRef<Partial<Record<ContentLocale, T | null>>>({});
+  const [generation, setGeneration] = useState({ bn: 0, en: 0 });
+  const shell = useRef<HTMLDivElement>(null);
+  const scrollOffsets = useRef({ bn: 0, en: 0 });
   const alive = useRef(true);
   const advancing = useRef(false);
   const dirtyRef = useRef(false);
@@ -72,10 +89,27 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
   useEffect(() => {
     translateText.current = t;
   }, [t]);
-  const setChanged = (value: boolean) => {
+  const setChanged = useCallback((value: boolean) => {
     dirtyRef.current = value;
     setDirty(value);
-  };
+  }, []);
+  const markDirty = useCallback(() => setChanged(true), [setChanged]);
+  const store = useCallback(
+    (target: ContentLocale, value: T | null, invalidateOther = false) => {
+      const next = { ...cache.current, [target]: value };
+      // A save can also change shared metadata and translation provenance.
+      if (invalidateOther) delete next[target === "bn" ? "en" : "bn"];
+      cache.current = next;
+      setCached(next);
+    },
+    [],
+  );
+  useLayoutEffect(() => {
+    const scroller = shell.current?.closest<HTMLElement>(
+      '[data-slot="dashboard-content"]',
+    );
+    if (scroller) scroller.scrollTop = scrollOffsets.current[locale];
+  }, [locale, loading]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -91,31 +125,41 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
   const load = useCallback(
-    async (target: ContentLocale, contentId = id) => {
+    async (target: ContentLocale, contentId = id, refresh = false) => {
       if (target === "en") setEnglishOpen(true);
       setLocale(target);
       selectedLocale.current = target;
       const serial = ++loadSerial.current;
+      setError("");
+      if (
+        !refresh &&
+        Object.prototype.hasOwnProperty.call(cache.current, target)
+      ) {
+        setRecord(cache.current[target] || null);
+        setChanged(false);
+        setLoading(false);
+        return;
+      }
       if (!contentId) {
         setLocale(target);
         setRecord(null);
         setChanged(false);
-        setGeneration((x) => x + 1);
+        store(target, null);
         setLoading(false);
         return;
       }
       setLoading(true);
-      setRecord(null);
-      setError("");
+      setRecord(cache.current[target] || null);
       try {
         const response = await apiClient.get<{ data: T }>(
           `/api/v1/content/${kind}/${contentId}?locale=${target}`,
         );
         if (!alive.current || serial !== loadSerial.current) return;
         setRecord(response.data);
+        store(target, response.data);
         setLocale(target);
         setChanged(false);
-        setGeneration((x) => x + 1);
+        if (refresh) setGeneration((x) => ({ ...x, [target]: x[target] + 1 }));
       } catch (e) {
         if (alive.current && serial === loadSerial.current)
           setError(
@@ -127,7 +171,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         if (alive.current && serial === loadSerial.current) setLoading(false);
       }
     },
-    [id, kind],
+    [id, kind, setChanged, store],
   );
   useEffect(() => {
     void load(selectedLocale.current);
@@ -151,46 +195,66 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
   const changeLocale = (next: ContentLocale) => {
     if (next === locale || busy || running || loading) return;
     if (dirty && !window.confirm(t("contentWorkflow.discardChanges"))) return;
+    const scroller = shell.current?.closest<HTMLElement>(
+      '[data-slot="dashboard-content"]',
+    );
+    if (scroller) scrollOffsets.current[locale] = scroller.scrollTop;
+    // Only an explicitly discarded draft is reset; ordinary tab changes keep the editor.
+    if (dirty) setGeneration((x) => ({ ...x, [locale]: x[locale] + 1 }));
     setSource(null);
     void load(next);
   };
-  const onSaved = (saved: T) => {
-    const savedId = saved.id || saved._id || id;
-    selectedLocale.current = saved.locale || locale;
-    setId(savedId);
-    setRecord(saved);
-    setChanged(false);
-    setGeneration((x) => x + 1);
-    void syncPending(saved);
-  };
-  async function syncPending(saved: T) {
-    const contentId = saved.id || saved._id;
-    const target = saved.locale || locale;
-    if (!contentId) return;
-    for (const stage of ["draft", "published"] as const) {
-      if (saved.localization?.[target]?.sync?.[stage]?.status !== "pending")
-        continue;
-      try {
-        const response = await apiClient.post<{ data: T }>(
-          `/api/v1/content/${kind}/${contentId}/${target}/sync`,
-          { stage },
-        );
-        if (alive.current)
-          setRecord((current) =>
-            current?.locale === target &&
-            current.expectedRevision === response.data.expectedRevision
-              ? { ...current, localization: response.data.localization }
-              : current,
+  const syncPending = useCallback(
+    async (saved: T) => {
+      const contentId = saved.id || saved._id;
+      const target = saved.locale || selectedLocale.current;
+      if (!contentId) return;
+      for (const stage of ["draft", "published"] as const) {
+        if (saved.localization?.[target]?.sync?.[stage]?.status !== "pending")
+          continue;
+        try {
+          const response = await apiClient.post<{ data: T }>(
+            `/api/v1/content/${kind}/${contentId}/${target}/sync`,
+            { stage },
           );
-      } catch {
-        if (alive.current)
-          toast.error(
-            translateText.current("contentWorkflow.exportRetryNeeded"),
-          );
-        break;
+          if (alive.current) {
+            const current = cache.current[target];
+            if (
+              current &&
+              current.expectedRevision === response.data.expectedRevision
+            ) {
+              const updated = {
+                ...current,
+                localization: response.data.localization,
+              };
+              store(target, updated);
+              if (selectedLocale.current === target) setRecord(updated);
+            }
+          }
+        } catch {
+          if (alive.current)
+            toast.error(
+              translateText.current("contentWorkflow.exportRetryNeeded"),
+            );
+          break;
+        }
       }
-    }
-  }
+    },
+    [kind, store],
+  );
+  const onSaved = useCallback(
+    (saved: T) => {
+      const target = saved.locale || selectedLocale.current;
+      setId((current) => saved.id || saved._id || current);
+      store(target, saved, true);
+      if (selectedLocale.current === target) {
+        setRecord(saved);
+        setChanged(false);
+      }
+      void syncPending(saved);
+    },
+    [setChanged, store, syncPending],
+  );
   const operation = async (
     action: "publish" | "unpublish" | "sync",
     extra: object = {},
@@ -216,7 +280,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         },
       );
       setRecord(r.data);
-      setGeneration((x) => x + 1);
+      store(locale, r.data, action !== "sync");
       if (action !== "sync") void syncPending(r.data);
       toast.success(
         t(
@@ -251,16 +315,12 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         setJob(current);
         if (current.state === "completed") {
           advancing.current = false;
-          if (!dirtyRef.current) await load(current.targetLocale);
+          if (!dirtyRef.current) {
+            await load(current.targetLocale, id, true);
+            const translated = cache.current[current.targetLocale];
+            if (translated) await syncPending(translated);
+          }
           toast.success(t("contentWorkflow.translationReady"));
-          // Export runs in its own bounded request after the translation checkpoint.
-          await apiClient
-            .post(
-              `/api/v1/content/${kind}/${id}/${current.targetLocale}/sync`,
-              { stage: "draft" },
-            )
-            .catch(() => {});
-          if (!dirtyRef.current) await load(current.targetLocale);
           break;
         }
         if (["retry", "conflict", "cancelled"].includes(current.state)) break;
@@ -449,7 +509,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
     ),
   };
   const panel = (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {locale === "en" ? (
         <section
           className="space-y-4 border border-border bg-card p-5 sm:p-6"
@@ -601,108 +661,119 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
       {error ? (
         <div role="alert" className="border p-5">
           <p>{error}</p>
-          <Button type="button" onClick={() => void load(locale)}>
+          <Button type="button" onClick={() => void load(locale, id, true)}>
             {t("contentWorkflow.retry")}
           </Button>
         </div>
       ) : loading ? (
-        <FullScreenLoader label={t("contentWorkflow.loading")} />
-      ) : (
-        <div
-          key={id + "-" + locale + "-" + generation}
-          className="flex flex-1 flex-col"
-          inert={running || busy}
-          onInputCapture={() => setChanged(true)}
-          onChangeCapture={() => setChanged(true)}
-        >
-          <Editor
-            record={record}
-            locale={locale}
-            onSaved={onSaved}
-            onDirty={() => setChanged(true)}
-            editorProps={editorProps}
-          />
-        </div>
-      )}
+        Object.keys(cached).length === 0 ? (
+          <FullScreenLoader label={t("contentWorkflow.loading")} />
+        ) : (
+          <div role="status" className="p-6 text-sm text-muted-foreground">
+            {t("contentWorkflow.loading")}
+          </div>
+        )
+      ) : null}
     </div>
   );
   return (
-    <WorkflowFooterContext.Provider value={footer}>
-      <Tabs
-        value={locale}
-        activationMode="manual"
-        onValueChange={(value) => changeLocale(value as ContentLocale)}
-        className="min-h-full flex-1 gap-0"
-      >
-        <div className="flex min-w-0 items-center justify-between border-b border-border bg-card px-3 sm:px-4">
-          <TabsList
-            variant="line"
-            aria-label={t("contentWorkflow.languageTabs")}
-            className="group-data-[orientation=horizontal]/tabs:h-12 gap-0 p-0"
+    <Tabs
+      ref={shell}
+      value={locale}
+      activationMode="manual"
+      onValueChange={(value) => changeLocale(value as ContentLocale)}
+      className="min-h-full flex-1 gap-0"
+    >
+      <div className="flex min-w-0 items-center justify-between border-b border-border bg-card px-3 sm:px-4">
+        <TabsList
+          variant="line"
+          aria-label={t("contentWorkflow.languageTabs")}
+          className="group-data-[orientation=horizontal]/tabs:h-12 gap-0 p-0"
+        >
+          <TabsTrigger
+            value="bn"
+            disabled={controlsDisabled}
+            className="h-12 rounded-none px-5 text-sm after:bottom-0"
           >
+            {t("contentWorkflow.bn")}
+          </TabsTrigger>
+          {englishOpen && (
             <TabsTrigger
-              value="bn"
+              value="en"
               disabled={controlsDisabled}
               className="h-12 rounded-none px-5 text-sm after:bottom-0"
             >
-              {t("contentWorkflow.bn")}
+              {t("contentWorkflow.en")}
             </TabsTrigger>
-            {englishOpen && (
-              <TabsTrigger
-                value="en"
-                disabled={controlsDisabled}
-                className="h-12 rounded-none px-5 text-sm after:bottom-0"
+          )}
+        </TabsList>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={controlsDisabled}
+              className="size-9 shrink-0 rounded-none"
+              aria-label={t("contentWorkflow.addLanguage")}
+              title={t("contentWorkflow.addLanguage")}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48 rounded-none">
+            <DropdownMenuLabel>
+              {t("contentWorkflow.chooseLanguage")}
+            </DropdownMenuLabel>
+            {(["bn", "en"] as const).map((language) => (
+              <DropdownMenuItem
+                key={language}
+                onSelect={() => changeLocale(language)}
               >
-                {t("contentWorkflow.en")}
-              </TabsTrigger>
+                <Languages className="size-4" aria-hidden="true" />
+                <span>{t("contentWorkflow." + language)}</span>
+                {locale === language && (
+                  <Check className="ml-auto size-4" aria-hidden="true" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {(["bn", "en"] as const).map((language) => (
+        <TabsContent
+          key={language}
+          value={language}
+          forceMount
+          aria-hidden={locale !== language}
+          inert={locale !== language}
+          className="m-0 flex flex-col data-[state=inactive]:hidden"
+        >
+          <WorkflowFooterContext.Provider
+            value={locale === language ? footer : null}
+          >
+            {locale === language && panel}
+            {Object.prototype.hasOwnProperty.call(cached, language) && (
+              <div
+                key={`${language}-${generation[language]}`}
+                className="flex min-w-0 flex-1 flex-col"
+                inert={locale !== language || running || busy || loading}
+                onInputCapture={markDirty}
+                onChangeCapture={markDirty}
+              >
+                <CachedLanguageEditor
+                  Editor={Editor}
+                  record={cached[language] || null}
+                  locale={language}
+                  onSaved={onSaved}
+                  onDirty={markDirty}
+                  editorProps={editorProps}
+                />
+              </div>
             )}
-          </TabsList>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                disabled={controlsDisabled}
-                className="size-9 shrink-0 rounded-none"
-                aria-label={t("contentWorkflow.addLanguage")}
-                title={t("contentWorkflow.addLanguage")}
-              >
-                <Plus className="size-4" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48 rounded-none">
-              <DropdownMenuLabel>
-                {t("contentWorkflow.chooseLanguage")}
-              </DropdownMenuLabel>
-              {(["bn", "en"] as const).map((language) => (
-                <DropdownMenuItem
-                  key={language}
-                  onSelect={() => changeLocale(language)}
-                >
-                  <Languages className="size-4" aria-hidden="true" />
-                  <span>{t("contentWorkflow." + language)}</span>
-                  {locale === language && (
-                    <Check className="ml-auto size-4" aria-hidden="true" />
-                  )}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <TabsContent
-          value="bn"
-          className="m-0 flex flex-col data-[state=inactive]:hidden"
-        >
-          {locale === "bn" && panel}
+          </WorkflowFooterContext.Provider>
         </TabsContent>
-        <TabsContent
-          value="en"
-          className="m-0 flex flex-col data-[state=inactive]:hidden"
-        >
-          {locale === "en" && panel}
-        </TabsContent>
-      </Tabs>
-    </WorkflowFooterContext.Provider>
+      ))}
+    </Tabs>
   );
 }

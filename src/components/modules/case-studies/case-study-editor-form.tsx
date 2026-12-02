@@ -56,6 +56,7 @@ export interface CaseStudyEditorFormProps {
 export function CaseStudyEditorForm(props: CaseStudyEditorFormProps) {
   return (
     <LocalizedContentEditor<CaseStudy>
+      key={props.caseStudy?.id || props.caseStudy?._id || "new"}
       kind="case-studies"
       initialRecord={props.caseStudy}
       Editor={CaseStudyEditorFormVariant}
@@ -95,6 +96,8 @@ function CaseStudyEditorFormBase({
   onSuccess,
 }: CaseStudyEditorFormProps) {
   const { t } = useTranslation();
+  const formScope = React.useId();
+  const fieldId = (name: string) => `${formScope}-${name}`;
   const router = useRouter();
   const isEditing = mode ? mode === "edit" : !!caseStudy;
 
@@ -329,7 +332,7 @@ function CaseStudyEditorFormBase({
               }
             >
               <textarea
-                id="cs-excerpt"
+                id={fieldId("cs-excerpt")}
                 rows={3}
                 value={excerpt}
                 onChange={(e) => setExcerpt(e.target.value)}
@@ -358,13 +361,13 @@ function CaseStudyEditorFormBase({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-category"
+                    htmlFor={fieldId("cs-category")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formCategory")}
                   </Label>
                   <Input
-                    id="cs-category"
+                    id={fieldId("cs-category")}
                     placeholder="e.g. Architecture"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -373,13 +376,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-industry"
+                    htmlFor={fieldId("cs-industry")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formIndustry")}
                   </Label>
                   <Input
-                    id="cs-industry"
+                    id={fieldId("cs-industry")}
                     placeholder="e.g. Enterprise SaaS"
                     value={industry}
                     onChange={(e) => setIndustry(e.target.value)}
@@ -388,13 +391,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-client"
+                    htmlFor={fieldId("cs-client")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formClient")}
                   </Label>
                   <Input
-                    id="cs-client"
+                    id={fieldId("cs-client")}
                     placeholder="e.g. Al Maksud Labs"
                     value={client}
                     onChange={(e) => setClient(e.target.value)}
@@ -403,13 +406,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-project-slug"
+                    htmlFor={fieldId("cs-project-slug")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formProjectSlug")}
                   </Label>
                   <Input
-                    id="cs-project-slug"
+                    id={fieldId("cs-project-slug")}
                     placeholder="e.g. telemetry"
                     value={projectSlug}
                     onChange={(e) => setProjectSlug(e.target.value)}
@@ -418,13 +421,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-duration"
+                    htmlFor={fieldId("cs-duration")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formDuration")}
                   </Label>
                   <Input
-                    id="cs-duration"
+                    id={fieldId("cs-duration")}
                     placeholder="e.g. 3 Months"
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
@@ -433,13 +436,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-reading-time"
+                    htmlFor={fieldId("cs-reading-time")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formReadingTime")}
                   </Label>
                   <Input
-                    id="cs-reading-time"
+                    id={fieldId("cs-reading-time")}
                     placeholder="e.g. 8 min read"
                     value={readingTime}
                     onChange={(e) => setReadingTime(e.target.value)}
@@ -456,13 +459,13 @@ function CaseStudyEditorFormBase({
               <div className="space-y-2.5">
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-challenge"
+                    htmlFor={fieldId("cs-challenge")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formChallenge")}
                   </Label>
                   <textarea
-                    id="cs-challenge"
+                    id={fieldId("cs-challenge")}
                     rows={3}
                     value={challenge}
                     onChange={(e) => setChallenge(e.target.value)}
@@ -472,13 +475,13 @@ function CaseStudyEditorFormBase({
                 </div>
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-solution"
+                    htmlFor={fieldId("cs-solution")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formSolution")}
                   </Label>
                   <textarea
-                    id="cs-solution"
+                    id={fieldId("cs-solution")}
                     rows={3}
                     value={solution}
                     onChange={(e) => setSolution(e.target.value)}
@@ -559,13 +562,13 @@ function CaseStudyEditorFormBase({
               <div className="space-y-3">
                 <div className="space-y-1">
                   <Label
-                    htmlFor="cs-stack"
+                    htmlFor={fieldId("cs-stack")}
                     className="text-xs text-muted-foreground"
                   >
                     {t("caseStudies.formStack")}
                   </Label>
                   <Input
-                    id="cs-stack"
+                    id={fieldId("cs-stack")}
                     placeholder="Next.js, TypeScript, Canvas API"
                     value={stackString}
                     onChange={(e) => setStackString(e.target.value)}
@@ -646,7 +649,7 @@ function CaseStudyEditorFormBase({
 
   return (
     <form
-      id="case-study-editor-form"
+      id={fieldId("case-study-editor-form")}
       onSubmit={(e) => {
         e.preventDefault();
         void saveCaseStudy();
@@ -655,11 +658,14 @@ function CaseStudyEditorFormBase({
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor="cs-title" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("cs-title")}
+            className="text-xs font-semibold"
+          >
             {t("caseStudies.formTitle")}
           </Label>
           <Input
-            id="cs-title"
+            id={fieldId("cs-title")}
             placeholder={t("caseStudies.formTitlePlaceholder")}
             value={title}
             onChange={handleTitleChange}
@@ -669,11 +675,11 @@ function CaseStudyEditorFormBase({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="cs-slug" className="text-xs font-semibold">
+          <Label htmlFor={fieldId("cs-slug")} className="text-xs font-semibold">
             {t("caseStudies.formSlug")}
           </Label>
           <Input
-            id="cs-slug"
+            id={fieldId("cs-slug")}
             placeholder="sub-frame-latency-visualizer"
             value={slug}
             onChange={handleSlugChange}
@@ -683,11 +689,14 @@ function CaseStudyEditorFormBase({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="cs-category" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("cs-category")}
+            className="text-xs font-semibold"
+          >
             {t("caseStudies.formCategory")}
           </Label>
           <Input
-            id="cs-category"
+            id={fieldId("cs-category")}
             placeholder="e.g. Architecture, Scaling"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -696,11 +705,14 @@ function CaseStudyEditorFormBase({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="cs-client" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("cs-client")}
+            className="text-xs font-semibold"
+          >
             {t("caseStudies.formClient")}
           </Label>
           <Input
-            id="cs-client"
+            id={fieldId("cs-client")}
             placeholder="e.g. Al Maksud Labs"
             value={client}
             onChange={(e) => setClient(e.target.value)}
@@ -709,11 +721,14 @@ function CaseStudyEditorFormBase({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="cs-duration" className="text-xs font-semibold">
+          <Label
+            htmlFor={fieldId("cs-duration")}
+            className="text-xs font-semibold"
+          >
             {t("caseStudies.formDuration")}
           </Label>
           <Input
-            id="cs-duration"
+            id={fieldId("cs-duration")}
             placeholder="e.g. 3 Months"
             value={duration}
             onChange={(e) => setDuration(e.target.value)}

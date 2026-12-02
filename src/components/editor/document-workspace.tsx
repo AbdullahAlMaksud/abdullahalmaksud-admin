@@ -105,6 +105,7 @@ export function DocumentWorkspaceShell({
 }: DocumentWorkspaceShellProps) {
   const { t } = useTranslation();
   const workflow = useWorkflowFooter();
+  const titleId = React.useId();
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -181,7 +182,7 @@ export function DocumentWorkspaceShell({
                   )}
                 </span>
                 <input
-                  id="document-title"
+                  id={titleId}
                   type="text"
                   placeholder={titlePlaceholder}
                   value={title}
