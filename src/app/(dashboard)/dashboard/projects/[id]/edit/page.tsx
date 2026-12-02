@@ -10,7 +10,7 @@ export default function EditProjectPage() {
   const fetchProject = useCallback(async (id: string): Promise<Project | null> => {
     const res = await getProjectById(id)
     const candidate = (res as { data?: Project })?.data ?? (res as unknown as Project)
-    return candidate && candidate.title ? candidate : null
+    return candidate && (candidate.id || candidate._id) ? candidate : null
   }, [])
 
   return (

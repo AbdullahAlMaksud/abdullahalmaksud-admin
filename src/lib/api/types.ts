@@ -17,6 +17,7 @@ export interface LocalizedRecord {
       isPublished: boolean;
       needsUpdate: boolean;
       publishedNeedsUpdate?: boolean;
+      contentMode?: "independent" | "translation";
       sync?: Partial<
         Record<
           "draft" | "published",

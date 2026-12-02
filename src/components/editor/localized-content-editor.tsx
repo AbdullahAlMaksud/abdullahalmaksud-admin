@@ -157,6 +157,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         if (!alive.current || serial !== loadSerial.current) return;
         setRecord(response.data);
         store(target, response.data);
+        if (response.data.localization?.en?.hasDraft) setEnglishOpen(true);
         setLocale(target);
         setChanged(false);
         if (refresh) setGeneration((x) => ({ ...x, [target]: x[target] + 1 }));
@@ -256,7 +257,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
     [setChanged, store, syncPending],
   );
   const operation = async (
-    action: "publish" | "unpublish" | "sync",
+    action: "publish" | "unpublish" | "sync" | "independent",
     extra: object = {},
   ) => {
     if (!id || !record || dirty) {
@@ -271,6 +272,13 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
       return;
     setBusy(true);
     try {
+      if (
+        action === "independent" &&
+        job?.targetLocale === locale &&
+        !["completed", "cancelled", "conflict"].includes(job.state)
+      ) {
+        await apiClient.post(`/api/v1/content/translations/${job.id}/cancel`);
+      }
       const r = await apiClient.post<{ data: T }>(
         `/api/v1/content/${kind}/${id}/${locale}/${action}`,
         {
@@ -280,15 +288,18 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         },
       );
       setRecord(r.data);
+      if (action === "independent") setJob(null);
       store(locale, r.data, action !== "sync");
       if (action !== "sync") void syncPending(r.data);
       toast.success(
         t(
           action === "sync"
             ? "contentWorkflow.syncFinished"
-            : action === "publish"
-              ? "contentWorkflow.publishedSuccess"
-              : "contentWorkflow.unpublishedSuccess",
+            : action === "independent"
+              ? "contentWorkflow.independentSaved"
+              : action === "publish"
+                ? "contentWorkflow.publishedSuccess"
+                : "contentWorkflow.unpublishedSuccess",
         ),
       );
     } catch (e) {
@@ -413,7 +424,14 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
   };
   const local = record?.localization?.[locale];
   const englishJob =
-    job?.sourceLocale === "bn" && job.targetLocale === "en" ? job : null;
+    job?.sourceLocale === "bn" &&
+    job.targetLocale === "en" &&
+    !(
+      local?.contentMode === "independent" &&
+      ["completed", "cancelled"].includes(job.state)
+    )
+      ? job
+      : null;
   const canTranslate = Boolean(id && record?.localization?.bn?.hasDraft);
   const controlsDisabled = busy || running || loading;
   const retryDraftExport = () => void operation("sync", { stage: "draft" });
@@ -482,6 +500,17 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
                   )}
                 </div>
               ))}
+          {local?.contentMode === "translation" && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={controlsDisabled || dirty}
+                onSelect={() => void operation("independent")}
+              >
+                {t("contentWorkflow.writeIndependently")}
+              </DropdownMenuItem>
+            </>
+          )}
           {local?.isPublished && (
             <>
               <DropdownMenuSeparator />
@@ -517,7 +546,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
         >
           <div className="flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center border bg-muted/40">
-              <Sparkles className="size-4" aria-hidden="true" />
+              <Languages className="size-4" aria-hidden="true" />
             </span>
             <div className="space-y-1">
               <h2 className="text-base font-semibold">
@@ -529,42 +558,29 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              disabled={controlsDisabled || dirty || !canTranslate}
-              onClick={() => void translate()}
-            >
-              <Sparkles className="size-4" aria-hidden="true" />
-              {t("contentWorkflow.translateWithAI")}
-            </Button>
-            {canTranslate ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={controlsDisabled}
-                onClick={() => void compare()}
-              >
-                {t("contentWorkflow.compareBengali")}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={controlsDisabled}
-                onClick={() => changeLocale("bn")}
-              >
-                {t("contentWorkflow.openBengali")}
-              </Button>
+            {canTranslate && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={controlsDisabled || dirty || !canTranslate}
+                  onClick={() => void translate()}
+                >
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  {t("contentWorkflow.translateWithAI")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={controlsDisabled}
+                  onClick={() => void compare()}
+                >
+                  {t("contentWorkflow.compareBengali")}
+                </Button>
+              </>
             )}
           </div>
-          {!loading && !error && !canTranslate && (
-            <p className="text-sm text-muted-foreground">
-              {t("contentWorkflow.englishSourceRequired")}
-            </p>
-          )}
           {englishJob && (
             <div
               className="space-y-3 border-t pt-4"
@@ -758,8 +774,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
                 key={`${language}-${generation[language]}`}
                 className="flex min-w-0 flex-1 flex-col"
                 inert={locale !== language || running || busy || loading}
-                onInputCapture={markDirty}
-                onChangeCapture={markDirty}
+                onChange={markDirty}
               >
                 <CachedLanguageEditor
                   Editor={Editor}
