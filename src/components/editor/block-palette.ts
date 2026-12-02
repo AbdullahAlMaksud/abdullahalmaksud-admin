@@ -202,7 +202,7 @@ function createNodeForKind(
 ): LexicalNode {
   switch (kind) {
     case "markdown":
-      return $createMarkdownNode(initialText || "\u0060\u0060\u0060mermaid\nflowchart TD\n  A[Start] --> B[Finish]\n\u0060\u0060\u0060");
+      return $createMarkdownNode(initialText);
     case "h1": {
       const n = $createHeadingNode("h1");
       if (initialText) n.append($createTextNode(initialText));

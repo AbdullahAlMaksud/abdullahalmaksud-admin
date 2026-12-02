@@ -10,12 +10,9 @@ import {
   type SerializedLexicalNode,
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { useTranslation } from "react-i18next";
-import { MarkdownSource } from "./markdown-source";
+import { FlowchartBlockEditor } from "./flowchart-block-editor";
 
 type SerializedMarkdownNode = SerializedLexicalNode & { source: string };
-
-export const FlowchartPreviewContext = React.createContext(true);
 
 function MarkdownBlock({
   source,
@@ -25,33 +22,17 @@ function MarkdownBlock({
   nodeKey: NodeKey;
 }) {
   const [editor] = useLexicalComposerContext();
-  const { t } = useTranslation();
-  const showPreview = React.useContext(FlowchartPreviewContext);
   return (
-    <section contentEditable={false} className="my-4 space-y-3 border p-4">
-      <div className="flex items-center justify-between gap-3">
-        <strong className="text-sm">{t("documentation.blockTitle")}</strong>
-        <button
-          type="button"
-          className="text-xs underline"
-          onClick={() => editor.update(() => $getNodeByKey(nodeKey)?.remove())}
-        >
-          {t("documentation.removeBlock")}
-        </button>
-      </div>
-      <MarkdownSource
-        flowchartOnly
-        showPreview={showPreview}
-        value={source}
-        id={`markdown-${nodeKey}`}
-        onChange={(value) =>
-          editor.update(() => {
-            const node = $getNodeByKey(nodeKey);
-            if ($isMarkdownNode(node)) node.setSource(value);
-          })
-        }
-      />
-    </section>
+    <FlowchartBlockEditor
+      source={source}
+      onRemove={() => editor.update(() => $getNodeByKey(nodeKey)?.remove())}
+      onChange={(value) =>
+        editor.update(() => {
+          const node = $getNodeByKey(nodeKey);
+          if ($isMarkdownNode(node)) node.setSource(value);
+        })
+      }
+    />
   );
 }
 

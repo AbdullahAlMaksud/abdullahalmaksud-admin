@@ -1,5 +1,10 @@
 {
   "documentation": {
+    "editCode": "Edit code",
+    "applyCode": "Update diagram",
+    "codeHelp": "Edit the Mermaid flowchart source.",
+    "codePlaceholder": "flowchart TD\n  A[Start] --> B[Finish]",
+    "invalidFlowchart": "Check the Mermaid flowchart syntax.",
     "blockTitle": "Flowchart",
     "blockDescription": "Mermaid flowchart block",
     "removeBlock": "Remove block",

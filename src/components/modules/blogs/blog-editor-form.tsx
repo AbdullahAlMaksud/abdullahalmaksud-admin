@@ -205,7 +205,12 @@ function BlogEditorFormBase({
     setBlocks(newBlocks);
     // Auto-calculate reading time: ~200 words per minute
     const minutes = Math.max(1, Math.ceil(serialized.wordCount / 200));
-    setReadingTime(`${minutes} min read`);
+    setReadingTime(
+      t("caseStudies.readingTimeValue", {
+        lng: contentLocale,
+        minutes: new Intl.NumberFormat(contentLocale).format(minutes),
+      }),
+    );
   };
 
   // Tag management

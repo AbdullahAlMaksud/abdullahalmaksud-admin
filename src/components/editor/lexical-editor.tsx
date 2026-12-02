@@ -33,7 +33,7 @@ import { InsertImageDialog } from "./insert-image-dialog";
 import { insertImageBlock, type ImageInsertRequest } from "./block-palette";
 import { ImageNode } from "./image-node";
 import { TableNode } from "./table-node";
-import { FlowchartPreviewContext, MarkdownNode } from "./markdown-node";
+import { MarkdownNode } from "./markdown-node";
 import { lexicalToBlocks, populateEditorFromBlocks } from "./block-serializer";
 import type { BlogBlock, SerializedEditorContent } from "./block-types";
 import { IconBraces, IconWriting } from "@tabler/icons-react";
@@ -50,7 +50,6 @@ export interface LexicalBlockEditorProps {
   folderKey?: string;
   showToolbar?: boolean;
   stickyHeader?: React.ReactNode;
-  showFlowchartPreview?: boolean;
 }
 
 /**
@@ -123,7 +122,6 @@ export function LexicalBlockEditor({
   folderKey = "misc",
   showToolbar = true,
   stickyHeader,
-  showFlowchartPreview = assetModule !== "casestudy",
 }: LexicalBlockEditorProps) {
   const [floatingAnchorElem, setFloatingAnchorElem] =
     useState<HTMLDivElement | null>(null);
@@ -183,126 +181,123 @@ export function LexicalBlockEditor({
           : `flex flex-col border border-border rounded-xl bg-card shadow-xs overflow-hidden transition-colors ${className}`
       }
     >
-      <FlowchartPreviewContext.Provider value={showFlowchartPreview}>
-        <LexicalComposer initialConfig={editorConfig}>
-          <div
-            className={
-              borderless
-                ? "sticky top-[var(--editor-top-offset,0px)] z-20 bg-background"
-                : undefined
-            }
-            data-editor-sticky-header={borderless || undefined}
-          >
-            {stickyHeader}
-            {showToolbar && (
-              <EditorToolbar
-                borderless={borderless}
-                onRequestImage={() => setImageModalRequest({ mode: "cursor" })}
-              />
-            )}
-          </div>
-
-          {/* Content Editable Canvas with Left Gutter Margin for + / Drag Handle */}
-          <div
-            ref={onFloatingRef}
-            className={
-              borderless
-                ? "relative flex-1 min-h-[480px] py-5 pl-11 sm:pl-14 text-foreground focus-within:outline-hidden"
-                : "relative min-h-[360px] py-4 pl-11 sm:pl-14 pr-5 text-foreground focus-within:outline-hidden"
-            }
-          >
-            <RichTextPlugin
-              contentEditable={
-                <ContentEditable
-                  className={
-                    borderless
-                      ? "min-h-[450px] outline-hidden text-sm sm:text-base leading-relaxed selection:bg-primary/20"
-                      : "min-h-[330px] outline-hidden text-sm sm:text-base leading-relaxed selection:bg-primary/20"
-                  }
-                  aria-placeholder={placeholder}
-                  placeholder={
-                    <div
-                      className={
-                        borderless
-                          ? "pointer-events-none absolute left-11 sm:left-14 top-5 select-none text-muted-foreground/45 text-sm sm:text-base"
-                          : "pointer-events-none absolute left-11 sm:left-14 top-4 select-none text-muted-foreground/50 text-sm sm:text-base"
-                      }
-                    >
-                      {placeholder}
-                    </div>
-                  }
-                />
-              }
-              ErrorBoundary={LexicalErrorBoundary}
+      <LexicalComposer initialConfig={editorConfig}>
+        <div
+          className={
+            borderless
+              ? "sticky top-[var(--editor-top-offset,0px)] z-20 bg-background"
+              : undefined
+          }
+          data-editor-sticky-header={borderless || undefined}
+        >
+          {stickyHeader}
+          {showToolbar && (
+            <EditorToolbar
+              borderless={borderless}
+              onRequestImage={() => setImageModalRequest({ mode: "cursor" })}
             />
-            <HistoryPlugin />
-            <ListPlugin />
-            <LinkPlugin />
-            <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-            <HorizontalRulePlugin />
-            <KeyboardShortcutsPlugin />
-            <FloatingToolbar />
-            <SlashCommandPlugin
+          )}
+        </div>
+
+        {/* Content Editable Canvas with Left Gutter Margin for + / Drag Handle */}
+        <div
+          ref={onFloatingRef}
+          className={
+            borderless
+              ? "relative flex-1 min-h-[480px] py-5 pl-11 sm:pl-14 text-foreground focus-within:outline-hidden"
+              : "relative min-h-[360px] py-4 pl-11 sm:pl-14 pr-5 text-foreground focus-within:outline-hidden"
+          }
+        >
+          <RichTextPlugin
+            contentEditable={
+              <ContentEditable
+                className={
+                  borderless
+                    ? "min-h-[450px] outline-hidden text-sm sm:text-base leading-relaxed selection:bg-primary/20"
+                    : "min-h-[330px] outline-hidden text-sm sm:text-base leading-relaxed selection:bg-primary/20"
+                }
+                aria-placeholder={placeholder}
+                placeholder={
+                  <div
+                    className={
+                      borderless
+                        ? "pointer-events-none absolute left-11 sm:left-14 top-5 select-none text-muted-foreground/45 text-sm sm:text-base"
+                        : "pointer-events-none absolute left-11 sm:left-14 top-4 select-none text-muted-foreground/50 text-sm sm:text-base"
+                    }
+                  >
+                    {placeholder}
+                  </div>
+                }
+              />
+            }
+            ErrorBoundary={LexicalErrorBoundary}
+          />
+          <HistoryPlugin />
+          <ListPlugin />
+          <LinkPlugin />
+          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+          <HorizontalRulePlugin />
+          <KeyboardShortcutsPlugin />
+          <FloatingToolbar />
+          <SlashCommandPlugin
+            onRequestImage={(req) => setImageModalRequest(req)}
+          />
+          {floatingAnchorElem && (
+            <BlockGutterPlugin
+              anchorElem={floatingAnchorElem}
               onRequestImage={(req) => setImageModalRequest(req)}
             />
-            {floatingAnchorElem && (
-              <BlockGutterPlugin
-                anchorElem={floatingAnchorElem}
-                onRequestImage={(req) => setImageModalRequest(req)}
-              />
+          )}
+          <EditorImageModalPlugin
+            request={imageModalRequest}
+            onClose={() => setImageModalRequest(null)}
+            assetModule={assetModule}
+            folderKey={folderKey}
+          />
+          <InitializerPlugin initialContent={initialContent} />
+          <OnChangePlugin onChange={handleEditorChange} />
+        </div>
+
+        {/* Status Bar */}
+        <div
+          className={
+            borderless
+              ? "flex flex-wrap items-center justify-between gap-3 pt-3 pl-11 sm:pl-14 border-t border-neutral-200/70 text-xs text-muted-foreground"
+              : "flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-t border-border/80 bg-muted/20 text-xs text-muted-foreground"
+          }
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1 font-medium text-foreground/80">
+              <IconWriting className="size-3.5 text-primary" />
+              <span>
+                {stats.blockCount} {stats.blockCount === 1 ? "Block" : "Blocks"}
+              </span>
+            </span>
+            <span>{stats.wordCount} words</span>
+            <span className="hidden sm:inline">
+              {stats.charCount} characters
+            </span>
+            <span className="hidden md:inline text-muted-foreground/60 font-mono text-[11px]">
+              Type &apos;/&apos; for blocks
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {onOpenBlockInspector && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onOpenBlockInspector}
+                className="h-7 px-2.5 text-xs gap-1.5 font-mono text-muted-foreground hover:text-foreground"
+              >
+                <IconBraces className="size-3.5 text-primary" />
+                <span>Inspect Blocks</span>
+              </Button>
             )}
-            <EditorImageModalPlugin
-              request={imageModalRequest}
-              onClose={() => setImageModalRequest(null)}
-              assetModule={assetModule}
-              folderKey={folderKey}
-            />
-            <InitializerPlugin initialContent={initialContent} />
-            <OnChangePlugin onChange={handleEditorChange} />
           </div>
-
-          {/* Status Bar */}
-          <div
-            className={
-              borderless
-                ? "flex flex-wrap items-center justify-between gap-3 pt-3 pl-11 sm:pl-14 border-t border-neutral-200/70 text-xs text-muted-foreground"
-                : "flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-t border-border/80 bg-muted/20 text-xs text-muted-foreground"
-            }
-          >
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1 font-medium text-foreground/80">
-                <IconWriting className="size-3.5 text-primary" />
-                <span>
-                  {stats.blockCount}{" "}
-                  {stats.blockCount === 1 ? "Block" : "Blocks"}
-                </span>
-              </span>
-              <span>{stats.wordCount} words</span>
-              <span className="hidden sm:inline">
-                {stats.charCount} characters
-              </span>
-              <span className="hidden md:inline text-muted-foreground/60 font-mono text-[11px]">
-                Type &apos;/&apos; for blocks
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {onOpenBlockInspector && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onOpenBlockInspector}
-                  className="h-7 px-2.5 text-xs gap-1.5 font-mono text-muted-foreground hover:text-foreground"
-                >
-                  <IconBraces className="size-3.5 text-primary" />
-                  <span>Inspect Blocks</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </LexicalComposer>
-      </FlowchartPreviewContext.Provider>
+        </div>
+      </LexicalComposer>
     </div>
   );
 }

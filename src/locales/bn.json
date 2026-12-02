@@ -1,5 +1,10 @@
 {
   "documentation": {
+    "editCode": "কোড এডিট",
+    "applyCode": "Diagram আপডেট",
+    "codeHelp": "Mermaid flowchart-এর কোড সম্পাদনা করুন।",
+    "codePlaceholder": "flowchart TD\n  A[শুরু] --> B[শেষ]",
+    "invalidFlowchart": "Mermaid flowchart-এর syntax পরীক্ষা করুন।",
     "blockTitle": "Flowchart",
     "blockDescription": "Mermaid flowchart ব্লক",
     "removeBlock": "ব্লক সরান",
