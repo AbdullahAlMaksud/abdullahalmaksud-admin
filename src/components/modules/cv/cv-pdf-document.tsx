@@ -10,6 +10,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 import { cvEntryHasContent, type CvDocument } from "@/lib/api/cv";
+import { ClassicCvPdf } from "./classic-cv-pdf";
 
 export function registerCvFonts(base = "/fonts") {
   Font.register({
@@ -36,6 +37,8 @@ export function CvPdfDocument({
   photoSource?: string;
 }) {
   const bengali = cvUsesBengali(cv);
+  if (cv.layout.theme === "classic")
+    return <ClassicCvPdf cv={cv} photoSource={photoSource} bengali={bengali} />;
   const serif = cv.layout.theme === "serif";
   const compact = cv.layout.theme === "compact";
   const family = bengali ? "PurnoCV" : serif ? "Times-Roman" : "Helvetica";
@@ -107,6 +110,9 @@ export function CvPdfDocument({
     >
       <Page size={cv.layout.pageSize} style={styles.page} wrap>
         <View wrap={false}>
+          {profile.headerNote && (
+            <Text style={styles.headline}>{profile.headerNote}</Text>
+          )}
           {cv.layout.showPhoto && photoSource && (
             <PdfImage src={photoSource} style={styles.photo} />
           )}
@@ -139,8 +145,12 @@ export function CvPdfDocument({
             </Text>
           )}
         </View>
-        {sections.map((section) => (
-          <View key={section.id} style={styles.section}>
+        {sections.map((section, index) => (
+          <View
+            key={section.id}
+            style={styles.section}
+            break={index > 0 && !!section.startOnNewPage}
+          >
             <Text style={styles.sectionTitle} minPresenceAhead={60}>
               {section.title}
             </Text>

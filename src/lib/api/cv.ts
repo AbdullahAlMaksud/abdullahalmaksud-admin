@@ -26,6 +26,7 @@ export interface CvSection {
   type: CvSectionType;
   title: string;
   visible: boolean;
+  startOnNewPage?: boolean;
   entries: CvEntry[];
 }
 export interface CvDocument {
@@ -34,6 +35,7 @@ export interface CvDocument {
   language: "en" | "bn";
   profile: {
     fullName: string;
+    headerNote?: string;
     headline: string;
     email: string;
     phone: string;
@@ -44,7 +46,7 @@ export interface CvDocument {
   };
   sections: CvSection[];
   layout: {
-    theme: "sans" | "serif" | "compact";
+    theme: "sans" | "serif" | "compact" | "classic";
     pageSize: "A4" | "LETTER";
     showPhoto: boolean;
     showPageNumbers: boolean;

@@ -692,6 +692,7 @@ export function CvStudio() {
                 [
                   "fullName",
                   "headline",
+                  "headerNote",
                   "email",
                   "phone",
                   "location",
@@ -701,7 +702,7 @@ export function CvStudio() {
                 <Field
                   key={key}
                   label={t("cv." + key)}
-                  value={profile[key]}
+                  value={profile[key] || ""}
                   onChange={(value) => updateProfile(key, value)}
                 />
               ))}
@@ -893,6 +894,17 @@ export function CvStudio() {
                     </IconButton>
                   </div>
                 </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Checkbox
+                    checked={!!section.startOnNewPage}
+                    onCheckedChange={(startOnNewPage) =>
+                      updateSection(section.id, {
+                        startOnNewPage: !!startOnNewPage,
+                      })
+                    }
+                  />
+                  {t("cv.startOnNewPage")}
+                </label>
                 {section.entries.map((entry, entryIndex) => (
                   <details
                     key={entry.id}
@@ -905,6 +917,15 @@ export function CvStudio() {
                         t("cv.entry", { number: entryIndex + 1 })}
                     </summary>
                     <div className="space-y-3 pt-3">
+                      {["skills", "languages"].includes(section.type) && (
+                        <Field
+                          label={t("cv.entryTitle")}
+                          value={entry.title}
+                          onChange={(title) =>
+                            updateEntry(section, entry.id, { title })
+                          }
+                        />
+                      )}
                       {!["summary", "skills", "languages"].includes(
                         section.type,
                       ) && (
@@ -1062,11 +1083,13 @@ export function CvStudio() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(["sans", "serif", "compact"] as const).map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t("cv.theme_" + value)}
-                    </SelectItem>
-                  ))}
+                  {(["classic", "sans", "serif", "compact"] as const).map(
+                    (value) => (
+                      <SelectItem key={value} value={value}>
+                        {t("cv.theme_" + value)}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -1142,7 +1165,7 @@ export function CvStudio() {
         </TabsContent>
         <TabsContent
           value="preview"
-          className="m-0 bg-muted/30 p-4 pb-8 lg:p-6"
+          className="m-0 overflow-x-auto bg-muted/30 p-4 pb-8 lg:p-6"
         >
           <CvPreview cv={draft} />
         </TabsContent>

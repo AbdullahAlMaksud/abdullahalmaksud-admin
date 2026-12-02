@@ -122,6 +122,20 @@ bn.sections = [
   },
 ];
 cases.push({ name: "bengali", cv: bn });
+const classic = structuredClone(base);
+classic.layout.theme = "classic";
+classic.profile.headerNote = "Curriculum vitae of";
+classic.sections[4].startOnNewPage = true;
+cases.push({ name: "classic-page-break", cv: classic });
+const classicPhoto = structuredClone(photo);
+classicPhoto.layout.theme = "classic";
+cases.push({ name: "classic-photo", cv: classicPhoto, photo: cases[1].photo });
+const classicBn = structuredClone(bn);
+classicBn.layout.theme = "classic";
+cases.push({ name: "classic-bengali", cv: classicBn });
+const classicLong = structuredClone(long);
+classicLong.layout.theme = "classic";
+cases.push({ name: "classic-long", cv: classicLong });
 async function main() {
   for (const item of cases) {
     const buffer = await renderToBuffer(

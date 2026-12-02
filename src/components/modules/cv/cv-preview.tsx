@@ -1,5 +1,6 @@
 import { cvEntryHasContent, type CvDocument } from "@/lib/api/cv";
 import { resolveAssetUrl } from "@/lib/asset-url";
+import { ClassicCvPreview } from "./classic-cv-preview";
 
 export function CvPreview({ cv }: { cv: CvDocument }) {
   const compact = cv.layout.theme === "compact";
@@ -7,6 +8,8 @@ export function CvPreview({ cv }: { cv: CvDocument }) {
     JSON.stringify([cv.profile, cv.sections]),
   );
   const profile = cv.profile;
+  if (cv.layout.theme === "classic")
+    return <ClassicCvPreview cv={cv} bengali={bengali} />;
   return (
     <article
       className="mx-auto w-full max-w-[794px] bg-white text-[#111] shadow-sm"
@@ -22,6 +25,7 @@ export function CvPreview({ cv }: { cv: CvDocument }) {
       }}
     >
       <header className="space-y-1">
+        {profile.headerNote && <p>{profile.headerNote}</p>}
         {cv.layout.showPhoto && profile.photoPath && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
