@@ -58,5 +58,11 @@
     "eslint-config-next": "16.2.12",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@react-pdf/textkit@7.1.0": "patches/react-pdf-textkit-7.1.0.patch",
+      "@react-pdf/render@4.7.2": "patches/react-pdf-render-4.7.2.patch"
+    }
   }
 }

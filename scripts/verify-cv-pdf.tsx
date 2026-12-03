@@ -122,6 +122,14 @@ bn.sections = [
   },
 ];
 cases.push({ name: "bengali", cv: bn });
+// Exercise pre-base vowels, split vowels, mark positioning and wrapping in
+// mixed-language CVs, including documents whose selected language is English.
+const mixed = structuredClone(bn);
+mixed.language = "en";
+mixed.sections[0].entries[0].description = Array(6)
+  .fill("শিক্ষার্থী ক্ষুদ্র প্রকল্পে কৌতূহল ও প্রযুক্তি নিয়ে কোড লেখেন। React CV.")
+  .join(" ");
+cases.push({ name: "bengali-wrapped", cv: mixed });
 const classic = structuredClone(base);
 classic.layout.theme = "classic";
 classic.profile.headerNote = "Curriculum vitae of";

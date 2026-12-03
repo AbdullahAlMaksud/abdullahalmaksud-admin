@@ -4,6 +4,14 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@react-pdf/render@4.7.2':
+    hash: e3q2trwvhwutxvgodahkgtvd2m
+    path: patches/react-pdf-render-4.7.2.patch
+  '@react-pdf/textkit@7.1.0':
+    hash: mg66ovmlipib2eeulzvo55ip4u
+    path: patches/react-pdf-textkit-7.1.0.patch
+
 importers:
 
   .:
@@ -5642,7 +5650,7 @@ snapshots:
       '@react-pdf/paginate': 1.0.2
       '@react-pdf/primitives': 4.4.0
       '@react-pdf/stylesheet': 6.3.4
-      '@react-pdf/textkit': 7.1.0
+      '@react-pdf/textkit': 7.1.0(patch_hash=mg66ovmlipib2eeulzvo55ip4u)
       '@react-pdf/types': 2.15.0
       emoji-regex-xs: 1.0.0
       queue: 6.0.2
@@ -5658,12 +5666,12 @@ snapshots:
       react: 19.2.4
       scheduler: 0.25.0-rc-603e6108-20241029
 
-  '@react-pdf/render@4.7.2':
+  '@react-pdf/render@4.7.2(patch_hash=e3q2trwvhwutxvgodahkgtvd2m)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@react-pdf/fns': 3.1.3
       '@react-pdf/primitives': 4.4.0
-      '@react-pdf/textkit': 7.1.0
+      '@react-pdf/textkit': 7.1.0(patch_hash=mg66ovmlipib2eeulzvo55ip4u)
       '@react-pdf/types': 2.15.0
       abs-svg-path: 0.1.1
       color-string: 2.1.4
@@ -5679,7 +5687,7 @@ snapshots:
       '@react-pdf/layout': 5.2.2
       '@react-pdf/primitives': 4.4.0
       '@react-pdf/reconciler': 2.0.0(react@19.2.4)
-      '@react-pdf/render': 4.7.2
+      '@react-pdf/render': 4.7.2(patch_hash=e3q2trwvhwutxvgodahkgtvd2m)
       '@react-pdf/types': 2.15.0
       events: 3.3.0
       object-assign: 4.1.1
@@ -5701,7 +5709,7 @@ snapshots:
     dependencies:
       '@react-pdf/primitives': 4.4.0
 
-  '@react-pdf/textkit@7.1.0':
+  '@react-pdf/textkit@7.1.0(patch_hash=mg66ovmlipib2eeulzvo55ip4u)':
     dependencies:
       '@react-pdf/fns': 3.1.3
       '@react-pdf/font': 4.2.0
