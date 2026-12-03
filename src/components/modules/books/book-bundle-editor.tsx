@@ -1,5 +1,7 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { getBookBundle, updateBookBundle } from "@/lib/api/books"
@@ -137,14 +139,8 @@ export function BookBundleEditor({ showStickyHeader = true }: { showStickyHeader
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-16 text-muted-foreground gap-2">
-        <IconLoader2 className="size-5 animate-spin text-primary" />
-        <span className="text-sm">{t("common.loading")}</span>
-      </div>
-    )
-  }
+  if (loading) return <FormSkeleton />
+
 
   return (
     <form id="book-bundle-form" onSubmit={handleSave} className="flex flex-1 min-w-0 flex-col w-full">

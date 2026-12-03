@@ -1,5 +1,7 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -185,7 +187,7 @@ function AboutLocaleEditor({ locale }: { locale: SupportedLocale }) {
   }
 
   if (!data) {
-    return <p className="flex items-center gap-2 py-6 text-sm" role="status"><IconLoader2 className="size-4 animate-spin" />{t("aboutEditor.loading")}</p>
+    return <FormSkeleton />
   }
 
   const { header, sections, actions = {}, seo = {} } = data

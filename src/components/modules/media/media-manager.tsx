@@ -1,5 +1,7 @@
 "use client"
 
+import { Skeleton } from "@/components/ui/skeleton"
+
 import React, { useState, useEffect, useCallback, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { apiClient } from "@/lib/api/client"
@@ -289,11 +291,8 @@ export function MediaManager() {
 
       {/* Content Gallery / List */}
       {loading && blobs.length === 0 ? (
-        <div className="flex items-center justify-center p-16 text-muted-foreground gap-2">
-          <IconLoader2 className="size-5 animate-spin" />
-          <span>{t("common.loading")}</span>
-        </div>
-      ) : filteredBlobs.length === 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[0,1,2,3].map(item => <Skeleton key={item} className={viewMode === "grid" ? "aspect-square" : "col-span-full h-12"} />)}</div>
+        ) : filteredBlobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-16 rounded-xl border border-dashed text-center">
           <IconPhoto className="size-10 text-muted-foreground/40 mb-2" />
           <p className="font-semibold text-sm">{t("media.noFiles")}</p>

@@ -1,5 +1,7 @@
 "use client"
 
+import { TableLoadingRows } from "@/components/modules/shared/loading-skeletons"
+
 import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
 import { PublicationControls } from "@/components/editor/publication-controls"
 import { useTranslation } from "react-i18next"
@@ -160,13 +162,7 @@ export function ProjectsTable({
           </TableHeader>
           <TableBody>
             {loading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell colSpan={7} className="h-16 text-center text-muted-foreground animate-pulse">
-                    Loading projects data...
-                  </TableCell>
-                </TableRow>
-              ))
+              <TableLoadingRows columns={7} />
             ) : filteredProjects.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-36 text-center">

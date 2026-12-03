@@ -1,5 +1,7 @@
 "use client"
 
+import { TableLoadingRows } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useState } from "react"
 import { Book } from "@/lib/api/types"
 import { updateBook } from "@/lib/api/books"
@@ -138,13 +140,7 @@ export function BooksTable({
           </TableHeader>
           <TableBody>
             {loading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell colSpan={6} className="h-16 text-center text-muted-foreground animate-pulse">
-                    Loading books collection...
-                  </TableCell>
-                </TableRow>
-              ))
+              <TableLoadingRows columns={6} />
             ) : filteredBooks.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-36 text-center">

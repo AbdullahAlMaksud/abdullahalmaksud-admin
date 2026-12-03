@@ -10,8 +10,7 @@ import React, {
 import { useRouter } from "next/navigation";
 import { getCurrentUser, signOut } from "@/lib/api/auth";
 import { User, Session } from "@/lib/api/types";
-import { FullScreenLoader } from "@/components/ui/full-screen-loader";
-import { useTranslation } from "react-i18next";
+import { DashboardShellSkeleton } from "@/components/modules/shared/loading-skeletons";
 import { toast } from "sonner";
 
 interface AuthContextType {
@@ -119,7 +118,6 @@ export function DashboardAuthGuard({
   children: React.ReactNode;
 }) {
   const { user, loading, isAdmin, logout } = useAuth();
-  const { t } = useTranslation();
   const router = useRouter();
 
   useEffect(() => {
@@ -135,7 +133,7 @@ export function DashboardAuthGuard({
     }
   }, [user, loading, isAdmin, router, logout]);
 
-  if (loading) return <FullScreenLoader label={t("loading.session")} />;
+  if (loading) return <DashboardShellSkeleton />;
 
   if (!user || !isAdmin) {
     return null;

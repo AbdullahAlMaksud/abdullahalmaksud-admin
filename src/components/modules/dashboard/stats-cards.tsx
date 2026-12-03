@@ -1,5 +1,7 @@
 "use client"
 
+import { Skeleton } from "@/components/ui/skeleton"
+
 import React, { useEffect, useState } from "react"
 import {
   IconBook,
@@ -166,7 +168,7 @@ export function StatsCards() {
               {t("dashboard.totalProjects")}
             </CardDescription>
             <CardTitle className="text-xl font-semibold tabular-nums @[250px]/card:text-2xl">
-              {loading ? "..." : counts.projects}
+              {loading ? <Skeleton className="h-8 w-12" /> : counts.projects}
             </CardTitle>
             <CardAction>
               <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-200">
@@ -189,7 +191,7 @@ export function StatsCards() {
               {t("dashboard.totalCaseStudies")}
             </CardDescription>
             <CardTitle className="text-xl font-semibold tabular-nums @[250px]/card:text-2xl">
-              {loading ? "..." : counts.caseStudies}
+              {loading ? <Skeleton className="h-8 w-12" /> : counts.caseStudies}
             </CardTitle>
             <CardAction>
               <Badge variant="outline" className="bg-cyan-500/10 text-cyan-600 border-cyan-200">
@@ -212,7 +214,7 @@ export function StatsCards() {
               {t("dashboard.totalBlogs")}
             </CardDescription>
             <CardTitle className="text-xl font-semibold tabular-nums @[250px]/card:text-2xl">
-              {loading ? "..." : counts.blogs}
+              {loading ? <Skeleton className="h-8 w-12" /> : counts.blogs}
             </CardTitle>
             <CardAction>
               <Badge variant="outline" className="bg-purple-500/10 text-purple-600 border-purple-200">
@@ -235,7 +237,7 @@ export function StatsCards() {
               {t("dashboard.totalBooks")}
             </CardDescription>
             <CardTitle className="text-xl font-semibold tabular-nums @[250px]/card:text-2xl">
-              {loading ? "..." : counts.books}
+              {loading ? <Skeleton className="h-8 w-12" /> : counts.books}
             </CardTitle>
             <CardAction>
               <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-200">
@@ -258,7 +260,7 @@ export function StatsCards() {
               {t("dashboard.totalDesigns")}
             </CardDescription>
             <CardTitle className="text-xl font-semibold tabular-nums @[250px]/card:text-2xl">
-              {loading ? "..." : counts.designs}
+              {loading ? <Skeleton className="h-8 w-12" /> : counts.designs}
             </CardTitle>
             <CardAction>
               <Badge variant="outline" className="bg-rose-500/10 text-rose-600 border-rose-200">

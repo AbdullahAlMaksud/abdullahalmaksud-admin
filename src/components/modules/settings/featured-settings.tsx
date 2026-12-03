@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton"
+
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -23,6 +25,7 @@ export function FeaturedSettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
+    setError("");
     try {
       const response = await apiClient.get<{ data: Settings }>(
         "/api/v1/content/featured-settings?admin=true",
@@ -139,9 +142,13 @@ export function FeaturedSettings() {
           </div>
         ) : (
           !error && (
-            <p className="text-sm text-muted-foreground">
-              {t("contentWorkflow.loading")}
-            </p>
+            <div role="status" aria-label={t("common.loading")} className="grid max-w-2xl grid-cols-3 items-center gap-4">
+              <span /><Skeleton className="h-4 w-14" /><Skeleton className="h-4 w-14" />
+              {kinds.map(kind => <div key={kind} className="contents">
+                <Skeleton className="h-4 w-2/3" />
+                {[0, 1].map(column => <div key={column} className="space-y-2"><Skeleton className="h-9 w-full" /><Skeleton className="h-3 w-1/2" /></div>)}
+              </div>)}
+            </div>
           )
         )}
         <div className="flex gap-2">

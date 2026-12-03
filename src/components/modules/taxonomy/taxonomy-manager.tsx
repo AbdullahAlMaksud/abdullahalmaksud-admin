@@ -1,5 +1,7 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { getProjects, updateProject } from "@/lib/api/projects"
@@ -447,11 +449,8 @@ export function TaxonomyManager({
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-48 border rounded-xl bg-card text-muted-foreground text-xs gap-2">
-          <IconLoader2 className="size-4 animate-spin" />
-          Loading {cfg.label.toLowerCase()} taxonomy...
-        </div>
-      ) : buckets.length === 0 ? (
+          <FormSkeleton />
+        ) : buckets.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-52 border rounded-xl bg-card text-muted-foreground gap-2 p-6 text-center">
           <IconTags className="size-8 opacity-40" />
           <p className="text-sm font-medium">No {activeKind} found yet</p>

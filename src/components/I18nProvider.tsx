@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { DashboardShellSkeleton } from "@/components/modules/shared/loading-skeletons";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
 import "@/lib/i18n"; // initializes i18next once
@@ -25,6 +27,7 @@ function syncHtmlLang(lng?: string) {
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const isMounted = useMounted();
+  const pathname = usePathname();
 
   useEffect(() => {
     syncHtmlLang(i18n.language);
@@ -34,7 +37,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  if (!isMounted) return <FullScreenLoader />;
+  if (!isMounted) return pathname.startsWith("/dashboard") ? <DashboardShellSkeleton /> : <FullScreenLoader />;
 
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }

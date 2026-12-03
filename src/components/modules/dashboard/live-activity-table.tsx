@@ -1,5 +1,7 @@
 "use client"
 
+import { TableLoadingRows } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
@@ -27,7 +29,6 @@ import {
   IconPalette,
   IconBuildingArch,
   IconPencil,
-  IconLoader2,
   IconRefresh,
 } from "@tabler/icons-react"
 
@@ -293,14 +294,7 @@ export function LiveActivityTable() {
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-40 text-center text-muted-foreground">
-                  <div className="flex items-center justify-center gap-2">
-                    <IconLoader2 className="size-4 animate-spin text-primary" />
-                    <span>{t("common.loading")}</span>
-                  </div>
-                </TableCell>
-              </TableRow>
+              <TableLoadingRows columns={6} />
             ) : filteredItems.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">

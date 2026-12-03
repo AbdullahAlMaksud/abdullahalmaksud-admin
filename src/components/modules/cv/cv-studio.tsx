@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ImageUpload } from "@/components/ui/image-upload";
-import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -470,7 +470,7 @@ export function CvStudio() {
     }
   };
 
-  if (loading) return <FullScreenLoader label={t("cv.loading")} />;
+  if (loading) return <FormSkeleton />;
   if (!draft)
     return (
       <div className="space-y-3 p-6" role="alert">

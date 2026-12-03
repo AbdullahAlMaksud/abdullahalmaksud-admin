@@ -1,5 +1,7 @@
 "use client"
 
+import { TableLoadingRows } from "@/components/modules/shared/loading-skeletons"
+
 import { FeaturedToggles, FeaturedColumnHeader } from "@/components/editor/featured-toggles"
 import { PublicationControls } from "@/components/editor/publication-controls"
 import React, { useEffect, useState } from "react"
@@ -132,14 +134,7 @@ export function CaseStudiesTable({
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                    <span>{t("common.loading")}</span>
-                  </div>
-                </TableCell>
-              </TableRow>
+              <TableLoadingRows columns={7} />
             ) : filteredItems.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">

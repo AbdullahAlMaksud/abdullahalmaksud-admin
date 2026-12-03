@@ -1,5 +1,7 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { Suspense, useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -51,7 +53,7 @@ function SettingsPageContent() {
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Abdullah",
   })
 
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
 
   // Tab: Cache & Diagnostics
@@ -168,6 +170,7 @@ function SettingsPageContent() {
 
             {/* Profile Tab Content */}
             <TabsContent value="profile" className="mt-4">
+              {isLoading ? <FormSkeleton /> : <>
               <Card>
                 <CardHeader>
                   <CardTitle>{t("settings.profileTitle")}</CardTitle>
@@ -241,10 +244,12 @@ function SettingsPageContent() {
                   </form>
                 </CardContent>
               </Card>
+            </>}
             </TabsContent>
 
             {/* Cache & API Diagnostics Tab Content */}
             <TabsContent value="cache" className="mt-4 space-y-6">
+              {isLoading ? <FormSkeleton /> : <>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -384,6 +389,7 @@ function SettingsPageContent() {
                   </div>
                 </CardContent>
               </Card>
+            </>}
             </TabsContent>
           </Tabs>
       </div>
@@ -393,7 +399,7 @@ function SettingsPageContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading settings...</div>}>
+    <Suspense fallback={<FormSkeleton />}>
       <SettingsPageContent />
     </Suspense>
   )

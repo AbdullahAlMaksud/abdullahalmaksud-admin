@@ -1,5 +1,7 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -97,6 +99,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
   }, [])
 
   const handleLocaleSwitch = (nextLocale: SupportedLocale) => {
+    if (nextLocale === activeLocale) return
     if (editorMode === "json" && currentData) {
       try {
         const parsed = JSON.parse(rawJsonText) as SiteLocaleData
@@ -110,6 +113,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
   }
 
   const handleModeSwitch = (nextMode: EditorMode) => {
+    if (nextMode === editorMode) return
     if (nextMode === "json") {
       syncJsonFromData(currentData)
       setEditorMode("json")
@@ -207,20 +211,66 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
     }
   }
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <IconLoader2 className="size-4 animate-spin" />
-          <span>{t("common.loading") || "Loading site localization..."}</span>
-        </CardContent>
-      </Card>
-    )
-  }
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex rounded-md border bg-muted p-0.5">
+        {(["en", "bn"] as const).map((loc) => (
+          <button
+            key={loc}
+            type="button"
+            aria-pressed={activeLocale === loc}
+            disabled={isLoading || !currentData}
+            onClick={() => handleLocaleSwitch(loc)}
+            className={`rounded-sm px-3 py-1 text-xs font-semibold uppercase transition-colors ${
+              activeLocale === loc
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t(loc === "en" ? "aboutEditor.languageEn" : "aboutEditor.languageBn")}
+          </button>
+        ))}
+      </div>
+
+      {activePanel !== "about" && <div className="inline-flex rounded-md border bg-muted p-0.5">
+        <button
+          type="button"
+          aria-pressed={editorMode === "form"} disabled={isLoading || !currentData}
+          onClick={() => handleModeSwitch("form")}
+          className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
+            editorMode === "form"
+              ? "bg-background text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <IconForms className="size-3.5" />
+          <span>{t("aboutEditor.prefEditor")}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={editorMode === "json"} disabled={isLoading || !currentData}
+          onClick={() => handleModeSwitch("json")}
+          className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
+            editorMode === "json"
+              ? "bg-background text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <IconBraces className="size-3.5" />
+          <span>{t("aboutEditor.prefJson")}</span>
+        </button>
+      </div>}
+    </div>
+  )
+  const detailsRow = showStickyHeader
+    ? <PageSubHeader description={t("aboutEditor.prefDescription")} right={controls} className="[&>div:first-child]:basis-full md:[&>div:first-child]:basis-0 [&>div:last-child]:ml-auto [&>div:last-child]:max-w-full" />
+    : controls
+
+  if (isLoading) return <>{detailsRow}<div className="p-4 lg:p-6"><FormSkeleton /></div></>
 
   if (!currentData) {
     return (
-      <Card>
+      <>{detailsRow}<Card>
         <CardContent className="flex flex-col items-center justify-center gap-4 py-14 text-center">
           <p className="text-sm text-muted-foreground">
             Could not load site localization from server. Verify MongoDB connection and retry.
@@ -230,83 +280,14 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
             <span>Retry</span>
           </Button>
         </CardContent>
-      </Card>
+      </Card></>
     )
   }
 
   return (
     <div className="flex flex-1 min-w-0 flex-col w-full">
-      {showStickyHeader && (
-        <PageSubHeader
-          description={t("aboutEditor.prefDescription")}
-        />
-      )}
-
+      {detailsRow}
       <div className={showStickyHeader ? "flex-1 min-w-0 p-4 lg:p-6 space-y-4" : "space-y-4"}>
-        {/* Top Toolbar */}
-        <Card>
-          <CardHeader className="pb-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <IconLanguage className="size-5" />
-                  <span>{t("settings.webSiteTitle")}</span>
-                </CardTitle>
-                <CardDescription>
-                  {t("aboutEditor.prefDescription")}
-                </CardDescription>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-md border bg-muted p-0.5">
-                  {(["en", "bn"] as const).map((loc) => (
-                    <button
-                      key={loc}
-                      type="button"
-                      aria-pressed={activeLocale === loc}
-                      onClick={() => handleLocaleSwitch(loc)}
-                      className={`rounded-sm px-3 py-1 text-xs font-semibold uppercase transition-colors ${
-                        activeLocale === loc
-                          ? "bg-background text-foreground shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {t(loc === "en" ? "aboutEditor.languageEn" : "aboutEditor.languageBn")}
-                    </button>
-                  ))}
-                </div>
-
-                {activePanel !== "about" && <div className="inline-flex rounded-md border bg-muted p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleModeSwitch("form")}
-                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
-                      editorMode === "form"
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <IconForms className="size-3.5" />
-                    <span>{t("aboutEditor.prefEditor")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleModeSwitch("json")}
-                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
-                      editorMode === "json"
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <IconBraces className="size-3.5" />
-                    <span>{t("aboutEditor.prefJson")}</span>
-                  </button>
-                </div>}
-              </div>
-            </div>
-          </CardHeader>
-        </Card>
-
         <Tabs value={activePanel} onValueChange={setActivePanel} className="w-full">
           <DashboardTabsList label={t("aboutEditor.prefTabs")} tabs={[
             { value: "home", label: t("aboutEditor.prefHome"), icon: IconHome },

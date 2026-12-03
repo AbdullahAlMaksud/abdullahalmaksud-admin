@@ -1,5 +1,7 @@
 "use client"
 
+import { Skeleton } from "@/components/ui/skeleton"
+
 import React, { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -23,7 +25,7 @@ import { getBlogs } from "@/lib/api/blogs"
 import { getBooks } from "@/lib/api/books"
 import { getDesigns } from "@/lib/api/designs"
 import { getCaseStudies } from "@/lib/api/case-studies"
-import { IconChartBar, IconLoader2 } from "@tabler/icons-react"
+import { IconChartBar } from "@tabler/icons-react"
 
 interface ChartDataItem {
   name: string
@@ -111,10 +113,7 @@ export function ModuleDistributionChart() {
       </CardHeader>
       <CardContent className="pt-2">
         {loading ? (
-          <div className="h-[220px] flex items-center justify-center text-muted-foreground gap-2">
-            <IconLoader2 className="size-5 animate-spin text-primary" />
-            <span className="text-xs">{t("common.loading")}</span>
-          </div>
+          <div aria-label={t("common.loading")} role="status" className="flex h-[220px] items-end justify-around gap-3 p-5">{[48,75,58,88,65].map(height => <Skeleton key={height} className="w-1/6" style={{height: height+"%"}} />)}</div>
         ) : (
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">

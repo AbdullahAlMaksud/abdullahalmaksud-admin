@@ -1,11 +1,13 @@
 "use client";
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { BlogEditorForm } from "@/components/modules/blogs/blog-editor-form";
 import { getBlogById } from "@/lib/api/blogs";
 import { Blog } from "@/lib/api/types";
-import { IconLoader2, IconAlertCircle, IconArrowLeft } from "@tabler/icons-react";
+import { IconAlertCircle, IconArrowLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -53,10 +55,7 @@ export default function EditBlogPage() {
   return (
     <div className="flex flex-1 min-w-0 flex-col">
       {loading ? (
-        <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-muted-foreground">
-          <IconLoader2 className="size-8 animate-spin text-primary" />
-          <p className="text-sm font-medium">Loading article and block content...</p>
-        </div>
+        <FormSkeleton />
       ) : error ? (
         <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center max-w-md mx-auto">
           <div className="size-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">

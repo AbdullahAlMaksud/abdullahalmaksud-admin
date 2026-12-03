@@ -1,10 +1,12 @@
 "use client"
 
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons"
+
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { IconAlertCircle, IconArrowLeft, IconLoader2 } from "@tabler/icons-react"
+import { IconAlertCircle, IconArrowLeft } from "@tabler/icons-react"
 
 interface EntityEditLoaderProps<T> {
   backHref: string
@@ -61,14 +63,8 @@ export function EntityEditLoader<T>({
     }
   }, [id, entityLabel, fetcher])
 
-  if (loading) {
-    return (
-      <div className="p-4 lg:p-6 flex flex-col items-center justify-center min-h-[360px] gap-2.5 text-muted-foreground">
-        <IconLoader2 className="size-6 animate-spin text-primary" />
-        <p className="text-xs font-medium">Loading {entityLabel.toLowerCase()}...</p>
-      </div>
-    )
-  }
+  if (loading) return <FormSkeleton />
+
 
   if (error || !entity) {
     return (

@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Check, Languages, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import { FormSkeleton } from "@/components/modules/shared/loading-skeletons";
 import type {
   ContentLocale,
   LocalizedRecord,
@@ -682,13 +682,7 @@ export function LocalizedContentEditor<T extends LocalizedRecord>({
           </Button>
         </div>
       ) : loading ? (
-        Object.keys(cached).length === 0 ? (
-          <FullScreenLoader label={t("contentWorkflow.loading")} />
-        ) : (
-          <div role="status" className="p-6 text-sm text-muted-foreground">
-            {t("contentWorkflow.loading")}
-          </div>
-        )
+        <FormSkeleton />
       ) : null}
     </div>
   );
