@@ -36,7 +36,63 @@ import { AboutPageEditor } from "@/components/modules/settings/about-page-editor
 import { getAllSiteLocales, resetSiteData, updateSiteData } from "@/lib/api/site"
 import type { SiteLocaleData, SupportedLocale } from "@/lib/api/types"
 
-const PREFERENCE_TABS = ["home", "about", "contact", "writings", "layout"] as const
+const PREFERENCE_TABS = ["home", "about", "contact", "projects", "studies", "writings", "layout"] as const
+
+const listingFields = {
+  "projects": [
+    "projectTitle",
+    "projectSubtitle",
+    "projectSearch",
+    "projectAll",
+    "projectDetails",
+    "projectBadge",
+    "projectLive",
+    "projectSource",
+    "projectNoMatches",
+    "projectEmpty",
+    "projectFeatures",
+    "projectMissing",
+    "projectMissingHint",
+    "projectGallery",
+    "projectImage",
+    "projectPrevious",
+    "projectNext",
+    "projectStatusLive",
+    "projectStatusPrototype",
+    "projectStatusBuilding",
+    "projectStatusStudy"
+  ],
+  "studies": [
+    "studyTitle",
+    "studySubtitle",
+    "studySearch",
+    "studyAll",
+    "studyDetails",
+    "studyBadge",
+    "studyNoMatches",
+    "studyEmpty",
+    "studyChallenge",
+    "studySolution",
+    "studyRelated"
+  ],
+  "shared": [
+    "gridView",
+    "listView",
+    "otherLanguage",
+    "opensNewTab",
+    "moreTags",
+    "translationTitle",
+    "translationHint",
+    "sortLabel",
+    "sortNewest",
+    "sortOldest",
+    "sortReadTime",
+    "sortTitle",
+    "clearSearch",
+    "stackLabel",
+    "metricsLabel"
+  ]
+} as const
 
 type EditorMode = "form" | "json"
 
@@ -293,6 +349,8 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
             { value: "home", label: t("aboutEditor.prefHome"), icon: IconHome },
             { value: "about", label: t("aboutEditor.prefAbout"), icon: IconId },
             { value: "contact", label: t("aboutEditor.prefContact"), icon: IconMail },
+            { value: "projects", label: t("listingEditor.projects"), icon: IconCode },
+            { value: "studies", label: t("listingEditor.studies"), icon: IconForms },
             { value: "writings", label: t("aboutEditor.prefWritings"), icon: IconBook },
             { value: "layout", label: t("aboutEditor.prefLayout"), icon: IconLanguage },
           ]} />
@@ -690,6 +748,24 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                   <AboutPageEditor locale={activeLocale} />
                 </TabsContent>
 
+                {(["projects", "studies"] as const).map((panel) => (
+                  <TabsContent key={panel} value={panel} className="space-y-6">
+                    {([panel, "shared"] as const).map((group) => (
+                      <fieldset key={group} className="space-y-4 rounded-lg border p-4">
+                        <legend className="px-2 text-sm font-semibold">{t(`listingEditor.${group}`)}</legend>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {listingFields[group].map((key) => (
+                            <div key={key} className="space-y-1.5">
+                              <Label htmlFor={`${panel}-${key}`}>{t(`listingEditor.${key}`)}</Label>
+                              <Input id={`${panel}-${key}`} value={currentData.ui[key] ?? ""}
+                                onChange={(event) => updateSectionField("ui", (ui) => ({ ...ui, [key]: event.target.value }))} />
+                            </div>
+                          ))}
+                        </div>
+                      </fieldset>
+                    ))}
+                  </TabsContent>
+                ))}
                 {/* TAB 3: BLOG & BOOKS PAGES */}
                 <TabsContent value="writings" className="space-y-6">
                   <div className="space-y-4 rounded-lg border bg-muted/15 p-4">
