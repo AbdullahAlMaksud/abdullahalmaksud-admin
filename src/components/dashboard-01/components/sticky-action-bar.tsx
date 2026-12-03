@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { IconChevronLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { RouteSettingsDrawer } from "@/components/dashboard-01/components/route-settings-drawer";
 import { cn } from "@/lib/utils";
 
 interface PageSubHeaderProps {
@@ -13,7 +12,6 @@ interface PageSubHeaderProps {
   description?: string;
   leftExtra?: React.ReactNode;
   right?: React.ReactNode;
-  showSettingsDrawer?: boolean;
   className?: string;
 }
 
@@ -23,7 +21,6 @@ export function PageSubHeader({
   description,
   leftExtra,
   right,
-  showSettingsDrawer = true,
   className,
 }: PageSubHeaderProps) {
   return (
@@ -64,10 +61,9 @@ export function PageSubHeader({
         {leftExtra}
       </div>
 
-      {(right || showSettingsDrawer) && (
+      {right && (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {right}
-          {showSettingsDrawer && <RouteSettingsDrawer />}
         </div>
       )}
     </div>

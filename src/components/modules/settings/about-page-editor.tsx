@@ -1,615 +1,335 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { IconCheck, IconLoader2, IconPlus, IconTrash } from "@tabler/icons-react"
+import { IconArrowDown, IconArrowUp, IconCheck, IconLoader2, IconPlus, IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ApiError } from "@/lib/api/client"
 import { getAboutData, updateAboutData } from "@/lib/api/site"
-import type {
-  AboutData,
-  AboutEducationItem,
-  AboutExperienceItem,
-  AboutPillar,
-  AboutPrinciple,
-  SupportedLocale,
+import {
+  ABOUT_SECTION_IDS,
+  type AboutActions,
+  type AboutData,
+  type AboutEducationItem,
+  type AboutExperienceItem,
+  type AboutPillar,
+  type AboutPrinciple,
+  type AboutSectionId,
+  type AboutSectionSettings,
+  type AboutSeo,
+  type AboutSkillCategory,
+  type SupportedLocale,
 } from "@/lib/api/types"
 
-const createEmptyAbout = (locale: SupportedLocale): AboutData => ({
-  locale,
-  header: {
-    badge: locale === "bn" ? "জীবনবৃত্তান্ত ও পরিচিতি" : "Biography & Curriculum Vitae",
-    name: locale === "bn" ? "আব্দুল্লাহ আল মাকসুদ" : "Abdullah Al Maksud",
-    role:
-      locale === "bn"
-        ? "ফ্রন্টএন্ড ইঞ্জিনিয়ার · লেখালেখি · অনুবাদ · ডিজাইন"
-        : "AI Powered Software Developer",
-    headline: "",
-    intro: "",
-    bioSecondary: "",
-    subIntro: "",
-    signature: locale === "bn" ? "মাকসুদ" : "Maksud",
-    location: locale === "bn" ? "ঢাকা, বাংলাদেশ" : "Dhaka, Bangladesh",
-    experienceYears: "",
-    cvUrl: "/CV-of-Abdullah-Al-Maksud.pdf",
-  },
-  pillars: [],
-  principles: [],
-  experience: [],
-  education: [],
-  skillsCategories: [],
-})
+const textAreaClass = "w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
+function move<T>(items: readonly T[], from: number, step: number) {
+  const next = [...items]
+  const to = from + step
+  if (to < 0 || to >= next.length) return next
+  ;[next[from], next[to]] = [next[to], next[from]]
+  return next
+}
+
+function clean(items: string[] = []) {
+  return items.map((item) => item.trim()).filter(Boolean)
+}
+
+function EditText({ label, value, onChange, multiline = false }: {
+  label: string
+  value?: string
+  onChange: (value: string) => void
+  multiline?: boolean
+}) {
+  return (
+    <Label className="flex flex-col items-stretch gap-1.5 text-xs">
+      {label}
+      {multiline ? (
+        <textarea rows={3} value={value ?? ""} className={textAreaClass} onChange={(event) => onChange(event.target.value)} />
+      ) : (
+        <Input value={value ?? ""} onChange={(event) => onChange(event.target.value)} />
+      )}
+    </Label>
+  )
+}
+
+function OrderButtons({ position, length, onMove }: { position: number; length: number; onMove: (step: number) => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Button type="button" variant="ghost" size="icon" aria-label={t("aboutEditor.moveUp")} disabled={position === 0} onClick={() => onMove(-1)}>
+        <IconArrowUp />
+      </Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={t("aboutEditor.moveDown")} disabled={position === length - 1} onClick={() => onMove(1)}>
+        <IconArrowDown />
+      </Button>
+    </>
+  )
+}
+
+type EntryField<T> = {
+  key: keyof T
+  label: string
+  kind?: "long" | "lines" | "toggle"
+  fallback?: keyof T
+}
+
+const experienceFields: EntryField<AboutExperienceItem>[] = [
+  { key: "role", label: "role" }, { key: "company", label: "company" },
+  { key: "year", fallback: "period", label: "period" }, { key: "location", label: "location" },
+  { key: "type", label: "status" }, { key: "current", label: "currentRole", kind: "toggle" },
+  { key: "description", fallback: "desc", label: "description", kind: "long" },
+  { key: "highlights", label: "highlights", kind: "lines" },
+  { key: "technologies", label: "technologies", kind: "lines" },
+]
+const educationFields: EntryField<AboutEducationItem>[] = [
+  { key: "degree", label: "degree" }, { key: "institution", label: "institution" },
+  { key: "year", fallback: "period", label: "period" }, { key: "location", label: "location" },
+  { key: "status", label: "status" }, { key: "description", label: "description", kind: "long" },
+  { key: "highlights", label: "highlights", kind: "lines" }, { key: "courses", label: "courses", kind: "lines" },
+]
+const pillarFields: EntryField<AboutPillar>[] = [
+  { key: "tag", label: "eyebrow" }, { key: "title", label: "title" }, { key: "subtitle", label: "subtitle" },
+  { key: "description", label: "description", kind: "long" }, { key: "skills", label: "skillItems", kind: "lines" },
+]
+const skillFields: EntryField<AboutSkillCategory>[] = [
+  { key: "title", fallback: "category", label: "title" }, { key: "skills", label: "skillItems", kind: "lines" },
+]
+const principleFields: EntryField<AboutPrinciple>[] = [
+  { key: "number", label: "number" }, { key: "title", label: "title" },
+  { key: "description", label: "description", kind: "long" },
+]
+
+function CollectionEditor<T extends object>({ entries, fields, onChange, newEntry }: {
+  entries: T[]
+  fields: EntryField<T>[]
+  onChange: (items: T[]) => void
+  newEntry: () => T
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3">
+      {entries.map((entry, index) => (
+        <div key={index} className="rounded-md border bg-background p-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold">{t("aboutEditor.entry", { index: index + 1 })}</span>
+            <div className="flex gap-1">
+              <OrderButtons position={index} length={entries.length} onMove={(step) => onChange(move(entries, index, step))} />
+              <Button type="button" variant="ghost" size="icon" aria-label={t("aboutEditor.remove")} onClick={() => onChange(entries.filter((_, i) => i !== index))}>
+                <IconTrash className="text-destructive" />
+              </Button>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {fields.map(({ key, label, kind, fallback }) => {
+              const value = entry[key] ?? (fallback ? entry[fallback] : undefined)
+              function update(next: string | string[] | boolean) {
+                onChange(entries.map((item, i) => i === index ? { ...item, [key]: next } : item))
+              }
+              return kind === "toggle" ? (
+                <Label key={String(key)} className="self-end py-2 text-xs">
+                  <input type="checkbox" checked={value === true} onChange={(event) => update(event.target.checked)} />
+                  {t("aboutEditor." + label)}
+                </Label>
+              ) : (
+                <EditText key={String(key)} label={t("aboutEditor." + label)} multiline={kind === "long" || kind === "lines"}
+                  value={Array.isArray(value) ? value.join("\n") : typeof value === "string" ? value : ""}
+                  onChange={(next) => update(kind === "lines" ? next.split("\n") : next)} />
+              )
+            })}
+          </div>
+        </div>
+      ))}
+      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...entries, newEntry()])}>
+        <IconPlus />
+        {t("aboutEditor.add")}
+      </Button>
+    </div>
+  )
+}
 
 export function AboutPageEditor({ locale }: { locale: SupportedLocale }) {
-  const [aboutData, setAboutData] = useState<AboutData>(() => createEmptyAbout(locale))
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
+  return <AboutLocaleEditor key={locale} locale={locale} />
+}
 
-  const loadAbout = useCallback(async (loc: SupportedLocale) => {
-    try {
-      setIsLoading(true)
-      const res = await getAboutData(loc)
-      if (res) {
-        setAboutData({
-          locale: loc,
-          header: {
-            ...res.header,
-            badge: res.header?.badge || "",
-            name: res.header?.name || "",
-            role: res.header?.role || "",
-            headline: res.header?.headline || "",
-            intro: res.header?.intro || "",
-            bioSecondary: res.header?.bioSecondary || res.header?.subIntro || "",
-            subIntro: res.header?.subIntro || "",
-            signature: res.header?.signature || "",
-            location: res.header?.location || "",
-            experienceYears: res.header?.experienceYears || "",
-            cvUrl: res.header?.cvUrl || "/CV-of-Abdullah-Al-Maksud.pdf",
-          },
-          pillars: Array.isArray(res.pillars) ? res.pillars : [],
-          principles: Array.isArray(res.principles) ? res.principles : [],
-          experience: Array.isArray(res.experience) ? res.experience : [],
-          education: Array.isArray(res.education) ? res.education : [],
-          skillsCategories: Array.isArray(res.skillsCategories) ? res.skillsCategories : [],
-        })
-      }
-    } catch {
-      toast.error(`Failed to load About page data (${loc.toUpperCase()})`)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+function AboutLocaleEditor({ locale }: { locale: SupportedLocale }) {
+  const { t } = useTranslation()
+  const [data, setData] = useState<AboutData>()
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const pendingSave = useRef(false)
 
   useEffect(() => {
-    loadAbout(locale)
-  }, [locale, loadAbout])
+    const controller = new AbortController()
+    getAboutData(locale, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setData(result)
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadError(true)
+    })
+    return () => controller.abort()
+  }, [locale, retry])
 
-  const updatePillar = (idx: number, patch: Partial<AboutPillar>) => {
-    setAboutData((prev) => ({
-      ...prev,
-      pillars: prev.pillars.map((p, i) => (i === idx ? { ...p, ...patch } : p)),
-    }))
-  }
-
-  const updatePrinciple = (idx: number, patch: Partial<AboutPrinciple>) => {
-    setAboutData((prev) => ({
-      ...prev,
-      principles: (prev.principles || []).map((p, i) => (i === idx ? { ...p, ...patch } : p)),
-    }))
-  }
-
-  const updateExperience = (idx: number, patch: Partial<AboutExperienceItem>) => {
-    setAboutData((prev) => ({
-      ...prev,
-      experience: (prev.experience || []).map((item, i) => (i === idx ? { ...item, ...patch } : item)),
-    }))
-  }
-
-  const updateEducation = (idx: number, patch: Partial<AboutEducationItem>) => {
-    setAboutData((prev) => ({
-      ...prev,
-      education: (prev.education || []).map((item, i) => (i === idx ? { ...item, ...patch } : item)),
-    }))
-  }
-
-  const handleSaveAbout = async () => {
-    try {
-      setIsSaving(true)
-      await updateAboutData(aboutData, locale)
-      toast.success(`About Page (${locale.toUpperCase()}) saved!`)
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Failed to save About page")
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  if (isLoading) {
+  if (loadError) {
     return (
-      <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
-        <IconLoader2 className="size-4 animate-spin" />
-        <span>Loading About Page ({locale.toUpperCase()})...</span>
+      <div className="space-y-3 py-6" role="alert">
+        <p>{t("aboutEditor.loadError")}</p>
+        <Button type="button" variant="outline" onClick={() => { setLoadError(false); setRetry((count) => count + 1) }}>
+          {t("aboutEditor.retry")}
+        </Button>
       </div>
     )
   }
 
+  if (!data) {
+    return <p className="flex items-center gap-2 py-6 text-sm" role="status"><IconLoader2 className="size-4 animate-spin" />{t("aboutEditor.loading")}</p>
+  }
+
+  const { header, sections, actions = {}, seo = {} } = data
+  const sectionOrder = data.sectionOrder?.length ? data.sectionOrder : ABOUT_SECTION_IDS
+  function patch(update: Partial<AboutData>) {
+    setData((previous) => previous ? { ...previous, ...update } : previous)
+  }
+  function patchHeader(update: Partial<AboutData["header"]>) { patch({ header: { ...header, ...update } }) }
+  function patchSection(section: AboutSectionId, update: AboutSectionSettings) {
+    patch({ sections: { ...sections, [section]: { ...sections?.[section], ...update } } })
+  }
+  function patchActions(update: AboutActions) { patch({ actions: { ...actions, ...update } }) }
+  function patchSeo(update: AboutSeo) { patch({ seo: { ...seo, ...update } }) }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!data || pendingSave.current) return
+    if (data.actions?.cvMode === "custom" && !data.actions.cvUrl?.trim()) {
+      toast.error(t("aboutEditor.cvRequired"))
+      return
+    }
+    pendingSave.current = true
+    setSaving(true)
+    try {
+      const response = await updateAboutData({
+        ...data,
+        expectedUpdatedAt: data.updatedAt,
+        pillars: data.pillars.map((item) => ({ ...item, skills: clean(item.skills) })),
+        experience: (data.experience ?? []).map((item) => ({ ...item, highlights: clean(item.highlights), technologies: clean(item.technologies) })),
+        education: (data.education ?? []).map((item) => ({ ...item, highlights: clean(item.highlights), courses: clean(item.courses) })),
+        skillsCategories: (data.skillsCategories ?? []).map((item) => ({ ...item, skills: clean(item.skills) })),
+      }, locale)
+      if (response.data) setData(response.data)
+      toast.success(t("aboutEditor.saved"))
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0
+      toast.error(t(status === 409 ? "aboutEditor.conflict" : status === 400 ? "aboutEditor.invalid" : "aboutEditor.saveError"))
+    } finally {
+      pendingSave.current = false
+      setSaving(false)
+    }
+  }
+
+  const entryEditors = {
+    experience: <CollectionEditor entries={data.experience ?? []} fields={experienceFields} onChange={(experience) => patch({ experience })}
+      newEntry={() => ({ id: crypto.randomUUID(), role: "", company: "" })} />,
+    education: <CollectionEditor entries={data.education ?? []} fields={educationFields} onChange={(education) => patch({ education })}
+      newEntry={() => ({ id: crypto.randomUUID(), degree: "", institution: "" })} />,
+    pillars: <CollectionEditor entries={data.pillars} fields={pillarFields} onChange={(pillars) => patch({ pillars })}
+      newEntry={() => ({ id: crypto.randomUUID(), tag: "", title: "", description: "", icon: "", skills: [] })} />,
+    skills: <CollectionEditor entries={data.skillsCategories ?? []} fields={skillFields} onChange={(skillsCategories) => patch({ skillsCategories })}
+      newEntry={() => ({ title: "", skills: [] })} />,
+    principles: <CollectionEditor entries={data.principles ?? []} fields={principleFields} onChange={(principles) => patch({ principles })}
+      newEntry={() => ({ number: "", title: "", description: "" })} />,
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Section 1: About Hero & Biography */}
-      <div className="space-y-4 rounded-lg border bg-muted/15 p-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-          1. About Hero & Biography
-        </h4>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Display Name</Label>
-            <Input
-              value={aboutData.header.name || ""}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, name: e.target.value },
-                }))
-              }
-            />
+    <form onSubmit={save}>
+      <fieldset disabled={saving} className="min-w-0 space-y-5">
+        <section className="space-y-3 rounded-lg border bg-muted/15 p-4">
+          <h3 className="text-sm font-semibold">{t("aboutEditor.biography")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <EditText label={t("aboutEditor.name")} value={header.name} onChange={(name) => patchHeader({ name })} />
+            <EditText label={t("aboutEditor.role")} value={header.role} onChange={(role) => patchHeader({ role })} />
+            <EditText label={t("aboutEditor.badge")} value={header.badge} onChange={(badge) => patchHeader({ badge })} />
+            <EditText label={t("aboutEditor.headline")} value={header.headline} onChange={(headline) => patchHeader({ headline })} />
+            <EditText label={t("aboutEditor.location")} value={header.location} onChange={(location) => patchHeader({ location })} />
+            <EditText label={t("aboutEditor.experienceYears")} value={header.experienceYears} onChange={(experienceYears) => patchHeader({ experienceYears })} />
+            <EditText label={t("aboutEditor.intro")} value={header.intro} multiline onChange={(intro) => patchHeader({ intro })} />
+            <EditText label={t("aboutEditor.bioSecondary")} value={header.bioSecondary ?? header.subIntro} multiline onChange={(bioSecondary) => patchHeader({ bioSecondary })} />
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Role Subtitle</Label>
-            <Input
-              value={aboutData.header.role || ""}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, role: e.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Page Badge Label</Label>
-            <Input
-              value={aboutData.header.badge}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, badge: e.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Resume / CV PDF URL</Label>
-            <Input
-              value={aboutData.header.cvUrl || ""}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, cvUrl: e.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Headline</Label>
-            <Input
-              value={aboutData.header.headline}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, headline: e.target.value },
-                }))
-              }
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Primary Biography</Label>
-            <textarea
-              rows={3}
-              value={aboutData.header.intro}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, intro: e.target.value },
-                }))
-              }
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Secondary Biography</Label>
-            <textarea
-              rows={2}
-              value={aboutData.header.bioSecondary || ""}
-              onChange={(e) =>
-                setAboutData((prev) => ({
-                  ...prev,
-                  header: { ...prev.header, bioSecondary: e.target.value },
-                }))
-              }
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Section 2: Core Disciplines / Pillars */}
-      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            2. Core Disciplines Section
-          </h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setAboutData((prev) => ({
-                ...prev,
-                pillars: [
-                  ...prev.pillars,
-                  {
-                    id: `pillar-${prev.pillars.length + 1}`,
-                    tag: `0${prev.pillars.length + 1} / Discipline`,
-                    title: "",
-                    subtitle: "",
-                    icon: "code",
-                    description: "",
-                    skills: [],
-                  },
-                ],
-              }))
-            }
-          >
-            <IconPlus className="mr-1 size-3.5" />
-            Add Discipline
+        <section className="space-y-3 rounded-lg border bg-muted/15 p-4">
+          <h3 className="text-sm font-semibold">{t("aboutEditor.actions")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <EditText label={t("aboutEditor.backLabel")} value={actions.backLabel} onChange={(backLabel) => patchActions({ backLabel: backLabel || undefined })} />
+            <Label className="flex flex-col items-stretch gap-1.5 text-xs">
+              {t("aboutEditor.cvMode")}
+              <select className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={actions.cvMode ?? "published"}
+                onChange={(event) => patchActions({
+                  cvMode: event.target.value as AboutActions["cvMode"],
+                  cvUrl: actions.cvUrl ?? header.cvUrl,
+                })}>
+                <option value="published">{t("aboutEditor.cvPublished")}</option>
+                <option value="custom">{t("aboutEditor.cvCustom")}</option>
+                <option value="hidden">{t("aboutEditor.cvHidden")}</option>
+              </select>
+            </Label>
+            {actions.cvMode === "custom" && <EditText label={t("aboutEditor.cvUrl")} value={actions.cvUrl ?? header.cvUrl} onChange={(cvUrl) => patchActions({ cvUrl })} />}
+            <EditText label={t("aboutEditor.cvLabel")} value={actions.cvLabel} onChange={(cvLabel) => patchActions({ cvLabel: cvLabel || undefined })} />
+            <EditText label={t("aboutEditor.contactUrl")} value={actions.contactUrl} onChange={(contactUrl) => patchActions({ contactUrl: contactUrl || undefined })} />
+            <EditText label={t("aboutEditor.contactLabel")} value={actions.contactLabel} onChange={(contactLabel) => patchActions({ contactLabel: contactLabel || undefined })} />
+            <Label className="py-2 text-xs">
+              <input type="checkbox" checked={actions.contactVisible !== false} onChange={(event) => patchActions({ contactVisible: event.target.checked })} />
+              {t("aboutEditor.contactVisible")}
+            </Label>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("aboutEditor.inheritActions")}</p>
+        </section>
+
+        {locale === "en" && <section className="space-y-3 rounded-lg border bg-muted/15 p-4">
+          <h3 className="text-sm font-semibold">{t("aboutEditor.seo")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <EditText label={t("aboutEditor.seoTitle")} value={seo.title} onChange={(title) => patchSeo({ title })} />
+            <EditText label={t("aboutEditor.seoImage")} value={seo.image} onChange={(image) => patchSeo({ image })} />
+            <EditText label={t("aboutEditor.seoDescription")} value={seo.description} multiline onChange={(description) => patchSeo({ description })} />
+          </div>
+        </section>}
+
+        {sectionOrder.map((section, position) => {
+          const settings = sections?.[section]
+          return (
+            <section key={section} className="space-y-4 rounded-lg border bg-muted/15 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t("aboutEditor." + section)}</h3>
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs">
+                    <input type="checkbox" checked={settings?.visible !== false} onChange={(event) => patchSection(section, { visible: event.target.checked })} />
+                    {t("aboutEditor.visible")}
+                  </Label>
+                  <OrderButtons position={position} length={sectionOrder.length} onMove={(step) => patch({ sectionOrder: move(sectionOrder, position, step) })} />
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <EditText label={t("aboutEditor.eyebrow")} value={settings?.eyebrow} onChange={(eyebrow) => patchSection(section, { eyebrow })} />
+                <EditText label={t("aboutEditor.title")} value={settings?.title} onChange={(title) => patchSection(section, { title })} />
+                <EditText label={t("aboutEditor.subtitle")} value={settings?.subtitle} multiline onChange={(subtitle) => patchSection(section, { subtitle })} />
+                {section === "experience" && (
+                  <EditText label={t("aboutEditor.currentLabel")} value={settings?.currentLabel} onChange={(currentLabel) => patchSection(section, { currentLabel })} />
+                )}
+              </div>
+              {entryEditors[section]}
+            </section>
+          )
+        })}
+
+        <div className="flex justify-end">
+          <Button type="submit">
+            {saving ? <IconLoader2 className="animate-spin" /> : <IconCheck />}
+            {t("aboutEditor.save", { locale: locale.toUpperCase() })}
           </Button>
         </div>
-
-        <div className="space-y-3">
-          {aboutData.pillars.map((pillar, idx) => (
-            <div key={idx} className="space-y-2 rounded-md border bg-background p-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <Input
-                  className="sm:col-span-4"
-                  value={pillar.tag}
-                  onChange={(e) => updatePillar(idx, { tag: e.target.value })}
-                  placeholder="01 / Discipline"
-                />
-                <Input
-                  className="sm:col-span-4"
-                  value={pillar.title}
-                  onChange={(e) => updatePillar(idx, { title: e.target.value })}
-                  placeholder="Title"
-                />
-                <Input
-                  className="sm:col-span-3"
-                  value={pillar.subtitle || ""}
-                  onChange={(e) => updatePillar(idx, { subtitle: e.target.value })}
-                  placeholder="Subtitle"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="sm:col-span-1"
-                  onClick={() =>
-                    setAboutData((prev) => ({
-                      ...prev,
-                      pillars: prev.pillars.filter((_, i) => i !== idx),
-                    }))
-                  }
-                >
-                  <IconTrash className="size-4 text-destructive" />
-                </Button>
-              </div>
-              <textarea
-                rows={2}
-                value={pillar.description}
-                onChange={(e) => updatePillar(idx, { description: e.target.value })}
-                placeholder="Description"
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Section 3: Core Principles */}
-      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            3. Core Principles Section
-          </h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setAboutData((prev) => ({
-                ...prev,
-                principles: [
-                  ...(prev.principles || []),
-                  {
-                    number: `0${(prev.principles || []).length + 1}`,
-                    title: "",
-                    description: "",
-                  },
-                ],
-              }))
-            }
-          >
-            <IconPlus className="mr-1 size-3.5" />
-            Add Principle
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {(aboutData.principles || []).map((pr, idx) => (
-            <div key={idx} className="space-y-2 rounded-md border bg-background p-3">
-              <div className="flex items-center gap-2">
-                <Input
-                  className="w-16"
-                  value={pr.number}
-                  onChange={(e) => updatePrinciple(idx, { number: e.target.value })}
-                  placeholder="01"
-                />
-                <Input
-                  value={pr.title}
-                  onChange={(e) => updatePrinciple(idx, { title: e.target.value })}
-                  placeholder="Principle Title"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() =>
-                    setAboutData((prev) => ({
-                      ...prev,
-                      principles: (prev.principles || []).filter((_, i) => i !== idx),
-                    }))
-                  }
-                >
-                  <IconTrash className="size-4 text-destructive" />
-                </Button>
-              </div>
-              <textarea
-                rows={2}
-                value={pr.description}
-                onChange={(e) => updatePrinciple(idx, { description: e.target.value })}
-                placeholder="Principle description"
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Section 4: Career Timeline (Experience) */}
-      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            4. Career Timeline (Experience)
-          </h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setAboutData((prev) => ({
-                ...prev,
-                experience: [
-                  ...(prev.experience || []),
-                  {
-                    id: `exp-${(prev.experience || []).length + 1}`,
-                    year: "",
-                    role: "",
-                    company: "",
-                    location: "",
-                    type: "",
-                    current: false,
-                    description: "",
-                    technologies: [],
-                  },
-                ],
-              }))
-            }
-          >
-            <IconPlus className="mr-1 size-3.5" />
-            Add Role
-          </Button>
-        </div>
-
-        <div className="space-y-3">
-          {(aboutData.experience || []).map((exp, idx) => (
-            <div key={exp.id || idx} className="space-y-2 rounded-md border bg-background p-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <Input
-                  className="sm:col-span-3"
-                  value={exp.year || exp.period || ""}
-                  onChange={(e) => updateExperience(idx, { year: e.target.value })}
-                  placeholder="2025 — Present"
-                />
-                <Input
-                  className="sm:col-span-4"
-                  value={exp.role}
-                  onChange={(e) => updateExperience(idx, { role: e.target.value })}
-                  placeholder="Role / Title"
-                />
-                <Input
-                  className="sm:col-span-4"
-                  value={exp.company}
-                  onChange={(e) => updateExperience(idx, { company: e.target.value })}
-                  placeholder="Company / Organization"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="sm:col-span-1"
-                  onClick={() =>
-                    setAboutData((prev) => ({
-                      ...prev,
-                      experience: (prev.experience || []).filter((_, i) => i !== idx),
-                    }))
-                  }
-                >
-                  <IconTrash className="size-4 text-destructive" />
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <Input
-                  value={exp.location || ""}
-                  onChange={(e) => updateExperience(idx, { location: e.target.value })}
-                  placeholder="Location"
-                />
-                <Input
-                  value={exp.type || ""}
-                  onChange={(e) => updateExperience(idx, { type: e.target.value })}
-                  placeholder="Type (Full-Time, Published...)"
-                />
-                <Input
-                  value={(exp.technologies || []).join(", ")}
-                  onChange={(e) =>
-                    updateExperience(idx, {
-                      technologies: e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                  placeholder="Tags (comma-separated)"
-                />
-              </div>
-              <textarea
-                rows={2}
-                value={exp.description || exp.desc || ""}
-                onChange={(e) => updateExperience(idx, { description: e.target.value })}
-                placeholder="Role summary & impact"
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Section 5: Education Timeline */}
-      <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            5. Education Timeline
-          </h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setAboutData((prev) => ({
-                ...prev,
-                education: [
-                  ...(prev.education || []),
-                  {
-                    id: `edu-${(prev.education || []).length + 1}`,
-                    year: "",
-                    degree: "",
-                    institution: "",
-                    location: "",
-                    status: "",
-                    description: "",
-                    courses: [],
-                  },
-                ],
-              }))
-            }
-          >
-            <IconPlus className="mr-1 size-3.5" />
-            Add Education
-          </Button>
-        </div>
-
-        <div className="space-y-3">
-          {(aboutData.education || []).map((edu, idx) => (
-            <div key={edu.id || idx} className="space-y-2 rounded-md border bg-background p-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <Input
-                  className="sm:col-span-3"
-                  value={edu.year || edu.period || ""}
-                  onChange={(e) => updateEducation(idx, { year: e.target.value })}
-                  placeholder="2019 — 2023"
-                />
-                <Input
-                  className="sm:col-span-4"
-                  value={edu.degree}
-                  onChange={(e) => updateEducation(idx, { degree: e.target.value })}
-                  placeholder="Degree / Certificate"
-                />
-                <Input
-                  className="sm:col-span-4"
-                  value={edu.institution}
-                  onChange={(e) => updateEducation(idx, { institution: e.target.value })}
-                  placeholder="Institution"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="sm:col-span-1"
-                  onClick={() =>
-                    setAboutData((prev) => ({
-                      ...prev,
-                      education: (prev.education || []).filter((_, i) => i !== idx),
-                    }))
-                  }
-                >
-                  <IconTrash className="size-4 text-destructive" />
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <Input
-                  value={edu.location || ""}
-                  onChange={(e) => updateEducation(idx, { location: e.target.value })}
-                  placeholder="Location"
-                />
-                <Input
-                  value={edu.status || ""}
-                  onChange={(e) => updateEducation(idx, { status: e.target.value })}
-                  placeholder="Status (Graduated, Distinction...)"
-                />
-                <Input
-                  value={(edu.courses || []).join(", ")}
-                  onChange={(e) =>
-                    updateEducation(idx, {
-                      courses: e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                  placeholder="Courses (comma-separated)"
-                />
-              </div>
-              <textarea
-                rows={2}
-                value={edu.description || ""}
-                onChange={(e) => updateEducation(idx, { description: e.target.value })}
-                placeholder="Education focus / details"
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end">
-        <Button type="button" onClick={handleSaveAbout} disabled={isSaving}>
-          {isSaving ? (
-            <IconLoader2 className="mr-1.5 size-4 animate-spin" />
-          ) : (
-            <IconCheck className="mr-1.5 size-4" />
-          )}
-          <span>Save About Page ({locale.toUpperCase()})</span>
-        </Button>
-      </div>
-    </div>
+      </fieldset>
+    </form>
   )
 }

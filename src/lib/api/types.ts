@@ -464,8 +464,40 @@ export interface AboutSkillCategory {
   skills: string[];
 }
 
+export const ABOUT_SECTION_IDS = ["experience", "education", "pillars", "skills", "principles"] as const;
+export type AboutSectionId = (typeof ABOUT_SECTION_IDS)[number];
+
+export interface AboutSectionSettings {
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  currentLabel?: string;
+  visible?: boolean;
+}
+
+export interface AboutActions {
+  backLabel?: string;
+  cvMode?: "published" | "custom" | "hidden";
+  cvUrl?: string;
+  cvLabel?: string;
+  contactUrl?: string;
+  contactLabel?: string;
+  contactVisible?: boolean;
+}
+
+export interface AboutSeo {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
 export interface AboutData {
   locale?: SupportedLocale;
+  updatedAt?: string;
+  sections?: Partial<Record<AboutSectionId, AboutSectionSettings>>;
+  sectionOrder?: AboutSectionId[];
+  actions?: AboutActions;
+  seo?: AboutSeo;
   header: {
     badge: string;
     name?: string;

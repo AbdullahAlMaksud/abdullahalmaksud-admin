@@ -17,12 +17,12 @@ export async function updateHomeData(
   return apiClient.put<ApiResponse<HomeData>>("/api/v1/home", data);
 }
 
-export async function getAboutData(locale: SupportedLocale = "en"): Promise<AboutData> {
-  return apiClient.get<AboutData>(`/api/v1/about?locale=${locale}`);
+export async function getAboutData(locale: SupportedLocale = "en", signal?: AbortSignal): Promise<AboutData> {
+  return apiClient.get<AboutData>(`/api/v1/about?locale=${locale}`, { signal, cache: "no-store" });
 }
 
 export async function updateAboutData(
-  data: Partial<AboutData>,
+  data: Partial<AboutData> & { expectedUpdatedAt?: string },
   locale: SupportedLocale = "en"
 ): Promise<ApiResponse<AboutData>> {
   return apiClient.put<ApiResponse<AboutData>>(`/api/v1/about?locale=${locale}`, data);

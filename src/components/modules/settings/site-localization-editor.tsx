@@ -4,7 +4,11 @@ import React, { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import {
+  IconBook,
   IconBraces,
+  IconHome,
+  IconId,
+  IconMail,
   IconCheck,
   IconCode,
   IconForms,
@@ -23,16 +27,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { ImageUpload } from "@/components/ui/image-upload"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { DashboardTabsList, useDashboardTab } from "@/components/modules/settings/dashboard-tabs"
 import { HeroPromoSlidesEditor } from "@/components/modules/settings/hero-promo-slides-editor"
 import { AboutPageEditor } from "@/components/modules/settings/about-page-editor"
 import { getAllSiteLocales, resetSiteData, updateSiteData } from "@/lib/api/site"
 import type { SiteLocaleData, SupportedLocale } from "@/lib/api/types"
 
+const PREFERENCE_TABS = ["home", "about", "contact", "writings", "layout"] as const
+
 type EditorMode = "form" | "json"
 
 export function SiteLocalizationEditor({ showStickyHeader = false }: { showStickyHeader?: boolean }) {
   const { t } = useTranslation()
+  const [activePanel, setActivePanel] = useDashboardTab(PREFERENCE_TABS, "home")
 
   const [activeLocale, setActiveLocale] = useState<SupportedLocale>("en")
   const [editorMode, setEditorMode] = useState<EditorMode>("form")
@@ -230,9 +238,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
     <div className="flex flex-1 min-w-0 flex-col w-full">
       {showStickyHeader && (
         <PageSubHeader
-          backHref="/dashboard/settings"
-          backLabel="Back to Settings"
-          description="Page-by-page layout text editor (Home, About, Blog & Books, Contact, Header & Footer) in EN / BN."
+          description={t("aboutEditor.prefDescription")}
         />
       )}
 
@@ -244,10 +250,10 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <IconLanguage className="size-5" />
-                  <span>{t("settings.webSiteTitle") || "Page-Based Site Preferences (EN / BN)"}</span>
+                  <span>{t("settings.webSiteTitle")}</span>
                 </CardTitle>
                 <CardDescription>
-                  Edit text, hero banner, 3D book promos, and layout sections organized by each public website page.
+                  {t("aboutEditor.prefDescription")}
                 </CardDescription>
               </div>
 
@@ -257,6 +263,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                     <button
                       key={loc}
                       type="button"
+                      aria-pressed={activeLocale === loc}
                       onClick={() => handleLocaleSwitch(loc)}
                       className={`rounded-sm px-3 py-1 text-xs font-semibold uppercase transition-colors ${
                         activeLocale === loc
@@ -264,12 +271,12 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {loc === "en" ? "English (EN)" : "বাংলা (BN)"}
+                      {t(loc === "en" ? "aboutEditor.languageEn" : "aboutEditor.languageBn")}
                     </button>
                   ))}
                 </div>
 
-                <div className="inline-flex rounded-md border bg-muted p-0.5">
+                {activePanel !== "about" && <div className="inline-flex rounded-md border bg-muted p-0.5">
                   <button
                     type="button"
                     onClick={() => handleModeSwitch("form")}
@@ -280,7 +287,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                     }`}
                   >
                     <IconForms className="size-3.5" />
-                    <span>Page Editor</span>
+                    <span>{t("aboutEditor.prefEditor")}</span>
                   </button>
                   <button
                     type="button"
@@ -292,15 +299,24 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                     }`}
                   >
                     <IconBraces className="size-3.5" />
-                    <span>Raw JSON</span>
+                    <span>{t("aboutEditor.prefJson")}</span>
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           </CardHeader>
         </Card>
 
-        {editorMode === "json" ? (
+        <Tabs value={activePanel} onValueChange={setActivePanel} className="w-full">
+          <DashboardTabsList label={t("aboutEditor.prefTabs")} tabs={[
+            { value: "home", label: t("aboutEditor.prefHome"), icon: IconHome },
+            { value: "about", label: t("aboutEditor.prefAbout"), icon: IconId },
+            { value: "contact", label: t("aboutEditor.prefContact"), icon: IconMail },
+            { value: "writings", label: t("aboutEditor.prefWritings"), icon: IconBook },
+            { value: "layout", label: t("aboutEditor.prefLayout"), icon: IconLanguage },
+          ]} />
+
+        {editorMode === "json" && activePanel !== "about" ? (
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -339,25 +355,6 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
         ) : (
           <Card>
             <CardContent className="pt-6">
-              <Tabs defaultValue="home" className="w-full">
-                <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
-                  <TabsTrigger value="home" className="text-xs">
-                    Home Page
-                  </TabsTrigger>
-                  <TabsTrigger value="about" className="text-xs">
-                    About Page
-                  </TabsTrigger>
-                  <TabsTrigger value="writings" className="text-xs">
-                    Blog &amp; Books
-                  </TabsTrigger>
-                  <TabsTrigger value="contact" className="text-xs">
-                    Contact Page
-                  </TabsTrigger>
-                  <TabsTrigger value="layout" className="text-xs">
-                    Header, Footer &amp; SEO
-                  </TabsTrigger>
-                </TabsList>
-
                 {/* TAB 1: HOME PAGE */}
                 <TabsContent value="home" className="space-y-6">
                   {/* Section 1: Hero Banner (Only fields visible on banner) */}
@@ -1086,9 +1083,8 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                     </div>
                   </div>
                 </TabsContent>
-              </Tabs>
 
-              {!showStickyHeader && (
+              {!showStickyHeader && activePanel !== "about" && (
                 <div className="mt-6 flex items-center justify-between border-t pt-4">
                   <Button
                     type="button"
@@ -1117,15 +1113,16 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
             </CardContent>
           </Card>
         )}
+        </Tabs>
       </div>
 
-      {showStickyHeader && (
+      {showStickyHeader && activePanel !== "about" && (
         <StickyActionFooter
           left={
             <Button variant="outline" size="sm" asChild className="h-8 text-xs gap-1.5">
               <Link href="/dashboard/settings">
                 <IconSettings className="size-3.5" />
-                <span>System &amp; Profile Settings</span>
+                <span>{t("aboutEditor.prefSystem")}</span>
               </Link>
             </Button>
           }
@@ -1144,7 +1141,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                 ) : (
                   <IconRefresh className="size-3.5" />
                 )}
-                <span>Reset {activeLocale.toUpperCase()}</span>
+                <span>{t("aboutEditor.prefReset", { locale: activeLocale.toUpperCase() })}</span>
               </Button>
               <Button
                 type="button"
@@ -1158,7 +1155,7 @@ export function SiteLocalizationEditor({ showStickyHeader = false }: { showStick
                 ) : (
                   <IconCheck className="size-3.5" />
                 )}
-                <span>Save {activeLocale.toUpperCase()}</span>
+                <span>{t("aboutEditor.prefSave", { locale: activeLocale.toUpperCase() })}</span>
               </Button>
             </>
           }

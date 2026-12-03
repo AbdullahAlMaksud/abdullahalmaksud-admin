@@ -107,7 +107,7 @@ export function CaseStudiesTable({
           </Select>
         </div>
 
-        <Button variant="outline" size="sm" asChild className="h-9 text-xs"><Link href="/dashboard/settings?tab=site#home-content-sections">{t("homepageSections.edit")}</Link></Button>
+        <Button variant="outline" size="sm" asChild className="h-9 text-xs"><Link href="/dashboard/preference?tab=home#home-content-sections">{t("homepageSections.edit")}</Link></Button>
         {showAddButton && (
           <Button onClick={onAdd} size="sm" className="h-9 text-xs gap-1.5 w-full sm:w-auto shrink-0 font-medium">
             <IconPlus className="size-4" />
